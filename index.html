@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>EDHLL Volunteer Sign-Up</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --navy: #0f172a;
+      --blue: #1d4ed8;
+      --blue-mid: #2563eb;
+      --blue-soft: #dbeafe;
+      --blue-bdr: #bfdbfe;
+      --teal: #0f766e;
+      --teal-dark: #115e59;
+      --teal-soft: #ccfbf1;
+      --purple: #6d28d9;
+      --purple-soft: #ede9fe;
+      --amber-bg: #fffbeb;
+      --amber-bdr: #fde68a;
+      --amber-txt: #92400e;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --green-bdr: #bbf7d0;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --muted: #475569;
+      --light: #64748b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--navy);
+      line-height: 1.45;
+      padding: 14px 12px 48px;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+
+    /* Test-Mode Switcher Bar */
+    .test-bar {
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      color: #78350f;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .test-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .test-links { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .t-btn {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid #fcd34d;
+      background: #ffffff;
+      color: #78350f;
+      cursor: pointer;
+    }
+    .t-btn.active { background: #d97706; color: #ffffff; border-color: #b45309; }
+    .t-btn.reset { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    .test-url-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid #fde68a;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      word-break: break-all;
+    }
+
+    /* Hero Header */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hero.teal-mode { background: linear-gradient(135deg, #0f172a 0%, #115e59 100%); }
+    .hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .hero-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.16);
+      color: #e0f2fe;
+      margin-bottom: 5px;
+    }
+    .hero h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+    .hero p { font-size: 12.5px; color: #cbd5e1; margin-top: 2px; }
+    .cross-btn {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.28);
+      color: #ffffff;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .cross-btn:hover { background: rgba(255,255,255,0.25); }
+
+    .fam-strip {
+      background: rgba(255,255,255,0.11);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+    .hrs-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .hpill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.16);
+    }
+    .hpill.good { background: rgba(74, 222, 128, 0.25); color: #bbf7d0; }
+    .hpill.need { background: rgba(251, 191, 36, 0.25); color: #fef08a; }
+    .link-inline {
+      background: none;
+      border: none;
+      color: #93c5fd;
+      text-decoration: underline;
+      font-size: 12px;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 15px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--light);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Toast / Banner */
+    .toast {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+    .toast.show { display: block; }
+    .toast.ok { background: var(--green-soft); border: 1px solid var(--green-bdr); color: #14532d; }
+    .toast.err { background: var(--red-soft); border: 1px solid #fecaca; color: #991b1b; }
+    .toast.warn { background: var(--amber-bg); border: 1px solid var(--amber-bdr); color: var(--amber-txt); }
+
+    /* 3-Step Funnel Check-In Card */
+    .checkin-card { border-top: 4px solid var(--blue-mid); }
+    .step-box { display: flex; flex-direction: column; gap: 10px; }
+    .step-divider { border-top: 1px dashed var(--border); margin: 12px 0; padding-top: 12px; }
+    .step-badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      margin-bottom: 4px;
+    }
+    .step-badge.purple { background: var(--purple-soft); color: var(--purple); }
+    .step-badge.amber { background: var(--amber-bg); color: var(--amber-txt); border: 1px solid var(--amber-bdr); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 160px auto; gap: 8px; align-items: end; }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+    .field input {
+      font-size: 14px;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      color: var(--navy);
+      background: #fff;
+      width: 100%;
+    }
+    .field input:focus { outline: 2px solid var(--blue-mid); border-color: transparent; }
+
+    .btn {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 15px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      background: var(--blue-mid);
+      color: #ffffff;
+      transition: opacity 0.15s;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.teal { background: var(--teal); }
+    .btn.purple { background: var(--purple); }
+    .btn.amber { background: #b45309; }
+    .btn.outline { background: #ffffff; color: var(--navy); border: 1px solid #cbd5e1; }
+    .btn.danger-outline { background: #ffffff; color: var(--red); border: 1px solid #fca5a5; padding: 5px 10px; font-size: 12px; }
+
+    .hint-box {
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-bdr);
+      color: var(--amber-txt);
+    }
+    .confirm-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      background: #f0fdf4;
+      border: 1px solid var(--green-bdr);
+      color: #14532d;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Filter Chips */
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .chip {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .chip.active { background: var(--blue-soft); border-color: var(--blue-bdr); color: var(--blue); font-weight: 700; }
+    .chip.active-teal { background: var(--teal-soft); border-color: #99f6e4; color: var(--teal); font-weight: 700; }
+
+    /* Shift List */
+    .date-group { margin-top: 10px; }
+    .date-group:first-child { margin-top: 0; }
+    .date-hdr {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 7px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .slot-list { display: flex; flex-direction: column; gap: 8px; }
+    .slot-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+    }
+    .slot-card.team-match { background: #f0fdfa; border-color: #99f6e4; }
+    .slot-card.mine { background: #f0fdf4; border-color: var(--green-bdr); }
+    .slot-card.full { background: #f8fafc; opacity: 0.82; }
+    .slot-main h4 { font-size: 14px; font-weight: 800; color: var(--navy); }
+    .slot-meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .slot-sub { font-size: 11.5px; color: var(--light); margin-top: 3px; }
+    .slot-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .badge-open {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--green-soft);
+      color: var(--green);
+    }
+    .badge-low { background: var(--amber-bg); color: #b45309; border: 1px solid var(--amber-bdr); }
+    .badge-full {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .my-list { display: flex; flex-direction: column; gap: 7px; }
+    .my-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: #f0fdf4;
+      border: 1px solid var(--green-bdr);
+      font-size: 13px;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid, .form-grid-2 { grid-template-columns: 1fr; }
+      .slot-card { flex-direction: column; align-items: stretch; }
+      .slot-right { justify-content: space-between; border-top: 1px solid var(--subtle); padding-top: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- TEST MODE BAR (only rendered when VOL_TEST_MODE == true) -->
+    <div id="testBar" class="test-bar" style="display:none;">
+      <div class="test-top">
+        <div><strong>🧪 Test Mode:</strong> Compare <strong>Mass Send-Out</strong> vs. <strong>Individual Team</strong> links side-by-side:</div>
+        <button class="t-btn reset" onclick="resetTokenForTest()">Reset Saved Token (Test Check-In)</button>
+      </div>
+      <div class="test-links" id="testLinkButtons"></div>
+      <div class="test-url-row">
+        <span style="color:#92400e;font-weight:700;">Shareable URL for this view:</span>
+        <span id="shareUrlText" style="flex:1;"></span>
+        <button class="t-btn" onclick="copyShareUrl()">Copy Link</button>
+      </div>
+    </div>
+
+    <!-- HERO HEADER -->
+    <div id="heroBox" class="hero">
+      <div class="hero-top">
+        <div>
+          <span id="heroTag" class="hero-tag">⚾ El Dorado Hills Little League</span>
+          <h1 id="heroTitle">EDHLL Volunteer Sign-Up</h1>
+          <p id="heroSub">Claim an open shift below to earn your family's volunteer hours.</p>
+        </div>
+        <button id="heroSwitchBtn" class="cross-btn" style="display:none;" onclick="switchToAllLeague()"></button>
+      </div>
+
+      <!-- Signed-in Family Progress Strip -->
+      <div id="familyStrip" class="fam-strip" style="display:none;"></div>
+    </div>
+
+    <!-- STATUS TOAST -->
+    <div id="toastBox" class="toast"></div>
+
+    <!-- 3-STEP SELF-HEALING CHECK-IN CARD -->
+    <div id="checkinCard" class="card checkin-card" style="display:none;">
+      <div class="card-title">
+        <span id="checkinHeading">Quick Family Check-In</span>
+        <button id="closeCheckinBtn" class="link-inline" style="color:#64748b;display:none;" onclick="hideCheckin()">Close</button>
+      </div>
+
+      <div id="pendingClaimBanner" class="hint-box" style="display:none;margin-bottom:10px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a;"></div>
+
+      <!-- STEP 1 -->
+      <div class="step-box">
+        <div>
+          <span class="step-badge">Step 1 • Instant Family Check-In</span>
+          <div style="font-size:12.5px;color:var(--muted);">Enter your registration email &amp; last 4 digits of your cell phone (remembered on this device for 120 days):</div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="s1Email">Email Address</label>
+            <input id="s1Email" type="email" placeholder="parent@gmail.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="s1Last4">Phone Last 4</label>
+            <input id="s1Last4" type="text" inputmode="numeric" maxlength="4" placeholder="4821" />
+          </div>
+          <button id="btnStep1" class="btn" onclick="submitStep1()">Continue →</button>
+        </div>
+        <div id="s1Hint" class="hint-box" style="display:none;"></div>
+        <div style="font-size:12px;color:var(--muted);">
+          Using a spouse/work email not on registration?
+          <button class="link-inline" style="color:var(--blue);font-weight:600;" onclick="revealStep2()">Match via Player Last Name + Birthdate</button>
+          &nbsp;·&nbsp;
+          <button class="link-inline" style="color:#b45309;font-weight:600;" onclick="revealStep3()">Grandparent / Unlisted? Claim now &amp; link later</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: PLAYER LOOKUP -->
+      <div id="step2Section" class="step-divider" style="display:none;">
+        <div class="step-box">
+          <div>
+            <span class="step-badge purple">Step 2 • Match via Your Player</span>
+            <div style="font-size:12.5px;color:var(--muted);">Link your email to your family's record automatically so future clicks sign right in:</div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="s2Last">Player Last Name</label>
+              <input id="s2Last" type="text" placeholder="Davis" />
+            </div>
+            <div class="field">
+              <label for="s2Dob">Player Birthdate</label>
+              <input id="s2Dob" type="date" />
+            </div>
+          </div>
+          <div class="form-grid" style="grid-template-columns: 1fr auto;">
+            <div class="field">
+              <label for="s2Email">Your Email (saved for next time)</label>
+              <input id="s2Email" type="email" placeholder="dad@work.com" />
+            </div>
+            <button id="btnStep2" class="btn purple" onclick="submitStep2(false)">Find My Family</button>
+          </div>
+          <div id="s2Confirm" class="confirm-box" style="display:none;"></div>
+          <div id="s2Hint" class="hint-box" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- STEP 3: GOLDEN RULE SAFETY NET -->
+      <div id="step3Section" class="step-divider" style="display:none;">
+        <div class="step-box">
+          <div>
+            <span class="step-badge amber">Step 3 • Claim Now, Link Later (Safety Net)</span>
+            <div style="font-size:12.5px;color:var(--muted);">We'll reserve your shift immediately and our Volunteer Coordinator will link the hours to your family:</div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="s3Name">Your Full Name</label>
+              <input id="s3Name" type="text" placeholder="Joe Davis" />
+            </div>
+            <div class="field">
+              <label for="s3Email">Your Email</label>
+              <input id="s3Email" type="email" placeholder="grandpa@email.com" />
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="s3Phone">Cell Phone</label>
+              <input id="s3Phone" type="tel" placeholder="916-555-0199" />
+            </div>
+            <div class="field">
+              <label for="s3Note">Player Name &amp; Team / Division to Credit</label>
+              <input id="s3Note" type="text" placeholder="Leo Davis — AAA River Cats" />
+            </div>
+          </div>
+          <div>
+            <button id="btnStep3" class="btn amber" onclick="activateStep3Guest()">Save &amp; Claim Open Shifts →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MY UPCOMING SHIFTS -->
+    <div id="myShiftsCard" class="card" style="display:none;">
+      <div class="card-title">
+        <span>✅ Your Upcoming Scheduled Shifts</span>
+      </div>
+      <div id="myShiftsList" class="my-list"></div>
+    </div>
+
+    <!-- LIVE SHIFT BOARD -->
+    <div class="card">
+      <div class="card-title">
+        <span id="boardHeading">Open Volunteer Shifts</span>
+        <span id="openCountLabel" style="font-size:12px;color:var(--green);text-transform:none;letter-spacing:0;"></span>
+      </div>
+      <div id="filterChips" class="chips"></div>
+      <div id="slotsContainer"></div>
+    </div>
+
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbzFzI0n8D_1RbsrQ8GxJuk5p0JPm-uMHXxpPos4esE6x52U5m_AMk6AaMLwmnriFQ0V/exec";
+    const BOOT = (function () {
+      const q = new URLSearchParams(window.location.search);
+      return {
+        route: { src: q.get('src') || '', type: q.get('type') || '', event: q.get('event') || '', team: q.get('team') || '' },
+        publicBoard: null,
+        testMode: false,
+        baseUrl: window.location.origin + window.location.pathname,
+      };
+    })();
+
+    // Same interface as Apps Script's google.script.run, backed by fetch() to doPost with NO cookies
+    // (credentials: 'omit'), so being signed into several Google accounts can't break it.
+    const google = { script: {} };
+    Object.defineProperty(google.script, 'run', { get: function () { return volMakeRunner_(); } });
+    function volMakeRunner_() {
+      let onOk = function () {};
+      let onFail = function (err) { console.error(err); };
+      const runner = {
+        withSuccessHandler: function (fn) { onOk = fn; return runner; },
+        withFailureHandler: function (fn) { onFail = fn; return runner; },
+      };
+      ["portalLoadState", "portalCheckInStep1", "portalLookupStep2", "portalClaimSlot", "portalCancelSlot"].forEach(function (method) {
+        runner[method] = function () {
+          const args = Array.prototype.slice.call(arguments);
+          fetch(API_URL, {
+            method: 'POST',
+            credentials: 'omit',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ method: method, args: args }),
+          })
+            .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+            .then(function (data) {
+              if (!data || !data.ok) throw new Error((data && data.error) || 'Unexpected server response.');
+              onOk(data.result);
+            })
+            .catch(function (err) { onFail(err instanceof Error ? err : new Error(String(err))); });
+        };
+      });
+      return runner;
+    }
+    const TOKEN_STORAGE_KEY = 'edhll_vol_token_v1';
+
+    let state = {
+      route: BOOT.route || { src: '', type: '', event: '', team: '' },
+      board: BOOT.publicBoard,
+      testMode: Boolean(BOOT.testMode),
+      baseUrl: BOOT.baseUrl || '',
+      token: null,
+      guest: null,          // Step 3 guest session { workerName, workerEmail, workerPhone, claimNote }
+      activeFilter: 'AUTO', // 'AUTO', 'ALL', 'TEAM:<slug>', 'TYPE:<type>', 'EVENT:<id>'
+      pendingClaim: null,   // { eventId, role, title } when unauthenticated user taps Claim Shift
+      confirmingCancelSlotId: '', // inline 2-step cancel confirmation (window.confirm is blocked in Apps Script cross-origin iframes!)
+      cancellingSlotId: '',
+      step2ConfirmedPreview: null,
+    };
+
+    function init() {
+      applyRouteToFilter();
+      try {
+        const raw = localStorage.getItem(TOKEN_STORAGE_KEY);
+        if (raw) state.token = JSON.parse(raw);
+      } catch (e) {}
+
+      // The Apps Script-hosted page arrives with the public board pre-rendered; the GitHub Pages copy loads it here.
+      if (state.board) {
+        renderAll();
+      } else {
+        document.getElementById('slotsContainer').innerHTML =
+          '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13.5px">Loading open shifts…</div>';
+      }
+
+      if ((state.token && state.token.vid) || !state.board) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            state.board = res.board;
+            state.testMode = Boolean(res.testMode);
+            if (!res.authenticated && state.token) clearSavedToken(true);
+            renderAll();
+          })
+          .withFailureHandler(function (err) {
+            if (!state.board) {
+              document.getElementById('slotsContainer').innerHTML =
+                '<div style="padding:18px;text-align:center;color:#991b1b;font-size:13.5px">We couldn\'t load the volunteer shifts right now. Please refresh the page in a minute.</div>';
+            }
+            showToast('Could not load shifts: ' + esc(err.message), 'err');
+          })
+          .portalLoadState(state.token && state.token.vid ? state.token : null);
+      }
+    }
+
+    function applyRouteToFilter() {
+      const r = state.route;
+      if (r.team) state.activeFilter = 'TEAM:' + slugify(r.team);
+      else if (r.event) state.activeFilter = 'EVENT:' + r.event;
+      else if (r.type) state.activeFilter = 'TYPE:' + r.type.toLowerCase();
+      else state.activeFilter = 'ALL';
+    }
+
+    function slugify(s) {
+      return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    }
+
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, kind) {
+      const el = document.getElementById('toastBox');
+      if (!msg) { el.className = 'toast'; el.textContent = ''; return; }
+      el.className = 'toast show ' + (kind || 'ok');
+      el.innerHTML = msg;
+    }
+
+    // ---------- Test Mode Switcher ----------
+
+    function setSimulatedRoute(newRoute) {
+      state.route = Object.assign({ src: '', type: '', event: '', team: '' }, newRoute);
+      applyRouteToFilter();
+      showToast('', '');
+      renderAll();
+    }
+
+    function resetTokenForTest() {
+      clearSavedToken(false);
+      state.guest = null;
+      state.pendingClaim = null;
+      showToast('Cleared saved 120-day browser token. You are now viewing the portal as a first-time visitor.', 'warn');
+      renderAll();
+    }
+
+    function currentShareUrl() {
+      const base = state.baseUrl || window.location.href.split('?')[0];
+      const r = state.route;
+      if (r.team) return base + '?team=' + encodeURIComponent(slugify(r.team));
+      if (r.event) return base + '?event=' + encodeURIComponent(r.event);
+      if (r.type) return base + '?type=' + encodeURIComponent(r.type);
+      return base + '?src=league';
+    }
+
+    function copyShareUrl() {
+      const url = currentShareUrl();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () {
+          showToast('Copied link: <code>' + esc(url) + '</code>', 'ok');
+        });
+      } else {
+        prompt('Copy link:', url);
+      }
+    }
+
+    function renderTestBar() {
+      const bar = document.getElementById('testBar');
+      if (!state.testMode) { bar.style.display = 'none'; return; }
+      bar.style.display = 'flex';
+
+      const r = state.route;
+      const btns = [];
+      const isLeague = !r.team && !r.type && !r.event;
+      btns.push({ label: '📢 Mass League Blast (?src=league)', active: isLeague, fn: function () { setSimulatedRoute({ src: 'league' }); } });
+
+      (state.board.eventTypes || []).forEach(function (tp) {
+        const act = r.type && r.type.toLowerCase() === tp.toLowerCase();
+        btns.push({ label: '🎯 ' + tp + ' Mass Link (?type=' + tp + ')', active: act, fn: function () { setSimulatedRoute({ type: tp }); } });
+      });
+
+      (state.board.teams || []).forEach(function (tm) {
+        const act = r.team && slugify(r.team) === tm.slug;
+        btns.push({ label: '🧢 Team Email: ' + tm.name + ' (?team=' + tm.slug + ')', active: act, fn: function () { setSimulatedRoute({ team: tm.slug }); } });
+      });
+
+      const container = document.getElementById('testLinkButtons');
+      container.innerHTML = '';
+      btns.forEach(function (b) {
+        const btn = document.createElement('button');
+        btn.className = 't-btn' + (b.active ? ' active' : '');
+        btn.textContent = b.label;
+        btn.onclick = b.fn;
+        container.appendChild(btn);
+      });
+
+      document.getElementById('shareUrlText').textContent = currentShareUrl();
+    }
+
+    // ---------- Rendering ----------
+
+    function findTeamNameBySlug(slug) {
+      const hit = (state.board.teams || []).find(function (t) { return t.slug === slug; });
+      return hit ? hit.name : slug;
+    }
+
+    function renderHero() {
+      const hero = document.getElementById('heroBox');
+      const r = state.route;
+      const isTeamMode = Boolean(r.team);
+      hero.className = 'hero' + (isTeamMode ? ' teal-mode' : '');
+
+      const totalOpen = (state.board.groups || []).reduce(function (a, g) { return a + g.openSpots; }, 0);
+      const switchBtn = document.getElementById('heroSwitchBtn');
+
+      if (isTeamMode) {
+        const tName = findTeamNameBySlug(slugify(r.team));
+        document.getElementById('heroTag').textContent = '⚾ Team Volunteer Portal • Zero-Wall Preview';
+        document.getElementById('heroTitle').textContent = tName + ' — Team & Game Shifts';
+        document.getElementById('heroSub').textContent = 'See open team duties immediately below, or switch to Tryout Day & league-wide shifts.';
+        switchBtn.style.display = 'inline-block';
+        switchBtn.textContent = 'View Tryout Day & All League (' + totalOpen + ' open) ↗';
+      } else if (r.type) {
+        document.getElementById('heroTag').textContent = '⚾ El Dorado Hills Little League • Event Sign-Up';
+        document.getElementById('heroTitle').textContent = r.type + ' Volunteer Shifts';
+        document.getElementById('heroSub').textContent = 'Pick any 2-hour block below to help out and earn family volunteer hours.';
+        switchBtn.style.display = 'inline-block';
+        switchBtn.textContent = 'Show All League Shifts (' + totalOpen + ')';
+      } else {
+        document.getElementById('heroTag').textContent = '⚾ El Dorado Hills Little League';
+        document.getElementById('heroTitle').textContent = 'EDHLL Open Volunteer Shifts';
+        document.getElementById('heroSub').textContent = 'Claim Tryout Day, Snack Shack, Field Crew, or Team shifts — automatically tracked to your family.';
+        switchBtn.style.display = 'none';
+      }
+
+      const strip = document.getElementById('familyStrip');
+      const fam = state.board.family;
+      if (fam) {
+        strip.style.display = 'flex';
+        const done = fam.doneHrs.toFixed(1);
+        const up = fam.upcomingHrs.toFixed(1);
+        const left = fam.leftHrs.toFixed(1);
+        const req = fam.reqHrs.toFixed(1);
+        strip.innerHTML =
+          '<div><strong>' + esc(fam.familyName) + '</strong>' +
+          (fam.players ? ' <span style="color:#cbd5e1;font-size:12px">• ' + esc(fam.players) + '</span>' : '') +
+          '<br><span style="font-size:11.5px;color:#cbd5e1">Signed in as ' + esc(fam.activeEmail || fam.primaryEmail) + '</span> ' +
+          '<button class="link-inline" onclick="switchFamily()">Not you? Switch</button></div>' +
+          '<div class="hrs-pills">' +
+          '<span class="hpill good">' + done + ' / ' + req + ' hrs done</span>' +
+          (fam.upcomingHrs > 0 ? '<span class="hpill">' + up + ' hrs scheduled</span>' : '') +
+          '<span class="hpill ' + (fam.leftHrs > 0 ? 'need' : 'good') + '">' +
+          (fam.leftHrs > 0 ? (left + ' hrs remaining') : '✅ Requirement met!') + '</span>' +
+          '</div>';
+      } else if (state.guest) {
+        strip.style.display = 'flex';
+        strip.innerHTML =
+          '<div><strong>Guest Claim Mode: ' + esc(state.guest.workerName) + '</strong> (' + esc(state.guest.workerEmail) + ')' +
+          '<br><span style="font-size:11.5px;color:#fef08a">Crediting: ' + esc(state.guest.claimNote) + ' (Coordinator will link hours)</span></div>' +
+          '<button class="link-inline" onclick="switchFamily()">Switch Family</button>';
+      } else {
+        strip.style.display = 'none';
+      }
+    }
+
+    function switchToAllLeague() {
+      state.route = { src: 'league', type: '', event: '', team: '' };
+      state.activeFilter = 'ALL';
+      renderAll();
+    }
+
+    function switchFamily() {
+      clearSavedToken(false);
+      state.guest = null;
+      document.getElementById('checkinCard').style.display = 'block';
+      renderAll();
+    }
+
+    function clearSavedToken(silent) {
+      state.token = null;
+      if (state.board) {
+        state.board.family = null;
+        state.board.myShifts = [];
+      }
+      try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch (e) {}
+    }
+
+    function renderCheckinVisibility() {
+      const card = document.getElementById('checkinCard');
+      const closeBtn = document.getElementById('closeCheckinBtn');
+      const banner = document.getElementById('pendingClaimBanner');
+      const signedIn = Boolean((state.board && state.board.family) || state.guest);
+
+      if (signedIn) {
+        card.style.display = 'none';
+        return;
+      }
+
+      // Zero-wall preview on ?team= or ?event= links: keep check-in tucked away until they tap Claim Shift!
+      const isZeroWallRoute = Boolean(state.route.team || state.route.event);
+      if (state.pendingClaim) {
+        card.style.display = 'block';
+        closeBtn.style.display = 'inline';
+        banner.style.display = 'block';
+        banner.innerHTML = 'Almost done! Check in below to finish claiming <strong>' +
+          esc(state.pendingClaim.role) + '</strong> (' + esc(state.pendingClaim.title) + ').';
+      } else if (!isZeroWallRoute) {
+        card.style.display = 'block';
+        closeBtn.style.display = 'none';
+        banner.style.display = 'none';
+      } else {
+        card.style.display = 'none';
+      }
+
+      // Pre-fill team name into Step 3 note if arriving from a ?team= link.
+      if (state.route.team && !document.getElementById('s3Note').value) {
+        document.getElementById('s3Note').value = 'Player — ' + findTeamNameBySlug(slugify(state.route.team));
+      }
+    }
+
+    function hideCheckin() {
+      state.pendingClaim = null;
+      document.getElementById('checkinCard').style.display = 'none';
+    }
+
+    function renderCancelActionHtml(slotId) {
+      if (state.cancellingSlotId === slotId) {
+        return '<button class="btn danger-outline" disabled>Cancelling...</button>';
+      }
+      if (state.confirmingCancelSlotId === slotId) {
+        return '<span style="display:inline-flex;gap:5px;align-items:center">' +
+          '<button class="btn" style="background:#dc2626;padding:5px 10px;font-size:12px" onclick="executeCancelShift(\'' + esc(slotId) + '\')">Confirm Cancel</button>' +
+          '<button class="btn outline" style="padding:5px 9px;font-size:12px" onclick="abortCancelShift()">Keep</button>' +
+          '</span>';
+      }
+      return '<button class="btn danger-outline" onclick="promptCancelShift(\'' + esc(slotId) + '\')">Cancel</button>';
+    }
+
+    function renderMyShifts() {
+      const card = document.getElementById('myShiftsCard');
+      const list = document.getElementById('myShiftsList');
+      const shifts = (state.board && state.board.myShifts) || [];
+      if (!shifts.length) { card.style.display = 'none'; return; }
+      card.style.display = 'block';
+      list.innerHTML = shifts.map(function (sh) {
+        return '<div class="my-item">' +
+          '<div><strong>' + esc(sh.role) + ' — ' + esc(sh.title) + '</strong><br>' +
+          '<span style="font-size:12px;color:var(--muted)">' + esc(sh.date + ' • ' + sh.startTime + ' – ' + sh.endTime + ' • ' + sh.location) +
+          ' (+' + sh.hours + ' hrs)</span></div>' +
+          (sh.status === 'CONFIRMED'
+            ? renderCancelActionHtml(sh.slotId)
+            : '<span class="badge-open">Completed</span>') +
+          '</div>';
+      }).join('');
+    }
+
+    function renderChipsAndSlots() {
+      const groups = (state.board && state.board.groups) || [];
+      const fam = state.board && state.board.family;
+      const chipsEl = document.getElementById('filterChips');
+      const chips = [];
+
+      const countFor = function (pred) {
+        return groups.filter(pred).reduce(function (a, g) { return a + g.openSpots; }, 0);
+      };
+
+      const routeTeamSlug = state.route.team ? slugify(state.route.team) : '';
+      const myTeamSlugs = fam && fam.teamSlugs && fam.teamSlugs.length ? fam.teamSlugs : (routeTeamSlug ? [routeTeamSlug] : []);
+
+      if (myTeamSlugs.length) {
+        const label = routeTeamSlug
+          ? (findTeamNameBySlug(routeTeamSlug) + ' Shifts')
+          : ('⭐ My Team (' + fam.teams.join(', ') + ')');
+        const c = countFor(function (g) { return g.teamSlugs.some(function (s) { return myTeamSlugs.indexOf(s) !== -1; }); });
+        chips.push({ id: 'TEAM:' + myTeamSlugs[0], label: label + ' (' + c + ' open)', teal: true });
+      }
+
+      chips.push({ id: 'ALL', label: 'All Shifts (' + countFor(function () { return true; }) + ' open)', teal: false });
+
+      (state.board.eventTypes || []).forEach(function (tp) {
+        const c = countFor(function (g) { return g.eventType.toLowerCase() === tp.toLowerCase(); });
+        chips.push({ id: 'TYPE:' + tp.toLowerCase(), label: tp + ' (' + c + ' open)', teal: false });
+      });
+
+      chipsEl.innerHTML = '';
+      chips.forEach(function (ch) {
+        const b = document.createElement('button');
+        const isAct = state.activeFilter === ch.id;
+        b.className = 'chip' + (isAct ? (ch.teal ? ' active-teal' : ' active') : '');
+        b.textContent = ch.label;
+        b.onclick = function () { state.activeFilter = ch.id; renderChipsAndSlots(); };
+        chipsEl.appendChild(b);
+      });
+
+      // Filter groups
+      const filtered = groups.filter(function (g) {
+        if (state.activeFilter.indexOf('TEAM:') === 0) {
+          const slug = state.activeFilter.slice(5);
+          return g.teamSlugs.indexOf(slug) !== -1;
+        }
+        if (state.activeFilter.indexOf('TYPE:') === 0) {
+          const tp = state.activeFilter.slice(5);
+          return g.eventType.toLowerCase() === tp;
+        }
+        if (state.activeFilter.indexOf('EVENT:') === 0) {
+          return g.eventId === state.activeFilter.slice(6);
+        }
+        // In ALL view, hide completely full non-team shifts unless claimed by this family (keeps board clean while showing filled roles on Team view!)
+        return g.openSpots > 0 || Boolean(g.familyClaimedSlotId);
+      });
+
+      const openTotal = filtered.reduce(function (a, g) { return a + g.openSpots; }, 0);
+      document.getElementById('openCountLabel').textContent = openTotal + ' open spot' + (openTotal === 1 ? '' : 's');
+
+      const container = document.getElementById('slotsContainer');
+      if (!filtered.length) {
+        container.innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13.5px">' +
+          'No shifts match this filter right now. Click <b>All Shifts</b> above to browse other open opportunities.</div>';
+        return;
+      }
+
+      // Bucket by Date + Title
+      const byDate = {};
+      const dateOrder = [];
+      filtered.forEach(function (g) {
+        const hdr = g.date + ' — ' + g.title + (g.location ? ' (' + g.location + ')' : '');
+        if (!byDate[hdr]) { byDate[hdr] = []; dateOrder.push(hdr); }
+        byDate[hdr].push(g);
+      });
+
+      const isTeal = state.activeFilter.indexOf('TEAM:') === 0;
+      container.innerHTML = dateOrder.map(function (hdr) {
+        const cards = byDate[hdr].map(function (g) {
+          const isMine = Boolean(g.familyClaimedSlotId);
+          const isOpen = g.openSpots > 0;
+          const isTeamMatch = myTeamSlugs.some(function (s) { return g.teamSlugs.indexOf(s) !== -1; });
+          const cls = 'slot-card' + (isMine ? ' mine' : (isTeamMatch ? ' team-match' : (!isOpen ? ' full' : '')));
+
+          let badgeHtml = '';
+          if (isOpen) {
+            const low = g.openSpots === 1 && g.totalSpots > 1;
+            const txt = g.totalSpots > 1 ? (g.openSpots + ' of ' + g.totalSpots + ' Open') : '1 Open';
+            badgeHtml = '<span class="badge-open' + (low ? ' badge-low' : '') + '">' + txt + '</span>';
+          } else {
+            badgeHtml = '<span class="badge-full">Filled</span>';
+          }
+
+          let actionHtml = '';
+          if (isMine) {
+            actionHtml = '<span style="display:inline-flex;align-items:center;gap:8px">' +
+              '<span style="font-size:12px;font-weight:700;color:var(--green)">✓ Claimed by You</span>' +
+              renderCancelActionHtml(g.familyClaimedSlotId) +
+              '</span>';
+          } else if (isOpen) {
+            actionHtml = '<button class="btn' + (isTeal ? ' teal' : '') + '" onclick="onTapClaim(\'' +
+              esc(g.eventId) + '\',\'' + esc(g.role).replace(/'/g, "\\'") + '\',\'' + esc(g.title).replace(/'/g, "\\'") + '\', this)">Claim Shift</button>';
+          } else {
+            actionHtml = '<button class="btn" disabled style="background:#cbd5e1;color:#64748b">Taken</button>';
+          }
+
+          const filledLine = g.filledLabels && g.filledLabels.length
+            ? '<div class="slot-sub">Filled by: ' + esc(g.filledLabels.join(', ')) + '</div>'
+            : '';
+
+          return '<div class="' + cls + '">' +
+            '<div class="slot-main">' +
+            '<h4>' + esc(g.role) + '</h4>' +
+            '<div class="slot-meta">' + esc(g.startTime + ' – ' + g.endTime) + ' • <strong>+' + g.hours + ' hrs credit</strong>' +
+            (g.eventType ? ' • ' + esc(g.eventType) : '') + '</div>' +
+            filledLine +
+            '</div>' +
+            '<div class="slot-right">' + badgeHtml + actionHtml + '</div>' +
+            '</div>';
+        }).join('');
+        return '<div class="date-group"><div class="date-hdr">' + esc(hdr) + '</div><div class="slot-list">' + cards + '</div></div>';
+      }).join('');
+    }
+
+    function renderAll() {
+      renderTestBar();
+      renderHero();
+      renderCheckinVisibility();
+      renderMyShifts();
+      renderChipsAndSlots();
+    }
+
+    // ---------- 3-Step Funnel Actions ----------
+
+    function revealStep2(prefillEmail) {
+      document.getElementById('step2Section').style.display = 'block';
+      const e1 = prefillEmail || document.getElementById('s1Email').value.trim();
+      if (e1 && !document.getElementById('s2Email').value) {
+        document.getElementById('s2Email').value = e1;
+      }
+    }
+
+    function revealStep3(prefillEmail) {
+      document.getElementById('step3Section').style.display = 'block';
+      const em = prefillEmail || document.getElementById('s2Email').value.trim() || document.getElementById('s1Email').value.trim();
+      if (em && !document.getElementById('s3Email').value) {
+        document.getElementById('s3Email').value = em;
+      }
+    }
+
+    function submitStep1() {
+      const email = document.getElementById('s1Email').value.trim();
+      const last4 = document.getElementById('s1Last4').value.trim();
+      const btn = document.getElementById('btnStep1');
+      const hint = document.getElementById('s1Hint');
+      hint.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Checking...';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Continue →';
+          if (res.status === 'OK') {
+            completeSignIn(res.token, res.board);
+          } else if (res.status === 'PHONE_MISMATCH') {
+            hint.style.display = 'block';
+            hint.textContent = res.message;
+            revealStep2(res.email);
+          } else if (res.status === 'NO_EMAIL') {
+            hint.style.display = 'block';
+            hint.textContent = res.message;
+            revealStep2(res.email);
+          } else {
+            hint.style.display = 'block';
+            hint.textContent = res.message || 'Check-in failed.';
+            if (res.status === 'RATE_LIMIT') revealStep3(email);
+          }
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Continue →';
+          showToast('Error: ' + err.message, 'err');
+        })
+        .portalCheckInStep1(email, last4);
+    }
+
+    function submitStep2(confirmLink) {
+      const last = document.getElementById('s2Last').value.trim();
+      const dob = document.getElementById('s2Dob').value.trim();
+      const email = document.getElementById('s2Email').value.trim();
+      const btn = document.getElementById('btnStep2');
+      const hint = document.getElementById('s2Hint');
+      const conf = document.getElementById('s2Confirm');
+      hint.style.display = 'none';
+      btn.disabled = true;
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          if (res.status === 'CONFIRM') {
+            conf.style.display = 'flex';
+            conf.innerHTML =
+              '<div>✅ Found <strong>' + esc(res.preview.familyName) + '</strong> (' + esc(res.preview.playerLabel) + '). Link <code>' + esc(res.preview.userEmail) + '</code> to this family?</div>' +
+              '<button class="btn purple" onclick="submitStep2(true)">Link My Email &amp; Continue →</button>';
+          } else if (res.status === 'OK') {
+            conf.style.display = 'none';
+            completeSignIn(res.token, res.board);
+          } else if (res.status === 'NOT_FOUND' || res.status === 'RATE_LIMIT') {
+            conf.style.display = 'none';
+            hint.style.display = 'block';
+            hint.textContent = res.message;
+            revealStep3(email);
+          } else {
+            hint.style.display = 'block';
+            hint.textContent = res.message || 'Please check player last name and birthdate.';
+          }
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          showToast('Error: ' + err.message, 'err');
+        })
+        .portalLookupStep2(last, dob, email, Boolean(confirmLink));
+    }
+
+    function activateStep3Guest() {
+      const workerName = document.getElementById('s3Name').value.trim();
+      const workerEmail = document.getElementById('s3Email').value.trim();
+      const workerPhone = document.getElementById('s3Phone').value.trim();
+      const claimNote = document.getElementById('s3Note').value.trim();
+      if (!workerName || !workerEmail || !claimNote) {
+        showToast('Please enter your name, email, and the player/team this shift should be credited to.', 'warn');
+        return;
+      }
+      state.guest = { workerName: workerName, workerEmail: workerEmail, workerPhone: workerPhone, claimNote: claimNote };
+      const pending = state.pendingClaim;
+      state.pendingClaim = null;
+      renderAll();
+      if (pending) {
+        executeClaim(pending.eventId, pending.role, null);
+      } else {
+        showToast('Ready! Tap <b>Claim Shift</b> on any open time block below to reserve your spot.', 'ok');
+      }
+    }
+
+    function completeSignIn(token, board) {
+      state.token = token;
+      state.board = board;
+      state.guest = null;
+      try { localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(token)); } catch (e) {}
+      const pending = state.pendingClaim;
+      state.pendingClaim = null;
+      renderAll();
+      if (pending) {
+        executeClaim(pending.eventId, pending.role, null);
+      } else {
+        showToast('Welcome, <strong>' + esc(board.family.familyName) + '</strong>! Tap any open shift below to claim in 1 click.', 'ok');
+      }
+    }
+
+    // ---------- Claim & Cancel ----------
+
+    function onTapClaim(eventId, role, title, btnEl) {
+      const signedIn = Boolean((state.board && state.board.family) || state.guest);
+      if (!signedIn) {
+        state.pendingClaim = { eventId: eventId, role: role, title: title };
+        renderCheckinVisibility();
+        document.getElementById('checkinCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById('s1Email').focus();
+        return;
+      }
+      executeClaim(eventId, role, btnEl);
+    }
+
+    function executeClaim(eventId, role, btnEl) {
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Claiming...'; }
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Claim Shift'; }
+          if (!res || !res.ok) {
+            if (res && res.code === 'AUTH_REQUIRED') {
+              clearSavedToken(true);
+              state.pendingClaim = { eventId: eventId, role: role, title: '' };
+              renderAll();
+            }
+            showToast((res && res.message) || 'Could not claim shift.', 'err');
+            return;
+          }
+          state.board = res.board;
+          renderAll();
+          if (res.unlinked) {
+            showToast('✅ Spot reserved! Your shift is confirmed and flagged for our Volunteer Coordinator to link to your family hours.', 'ok');
+          } else {
+            showToast('✅ Shift confirmed for <strong>' + esc(role) + '</strong>! Your family volunteer hours updated automatically.', 'ok');
+          }
+        })
+        .withFailureHandler(function (err) {
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Claim Shift'; }
+          showToast('Error claiming shift: ' + err.message, 'err');
+        })
+        .portalClaimSlot({
+          eventId: eventId,
+          role: role,
+          token: state.token,
+          guest: state.guest,
+        });
+    }
+
+    function promptCancelShift(slotId) {
+      state.confirmingCancelSlotId = slotId;
+      renderMyShifts();
+      renderChipsAndSlots();
+    }
+
+    function abortCancelShift() {
+      state.confirmingCancelSlotId = '';
+      renderMyShifts();
+      renderChipsAndSlots();
+    }
+
+    function executeCancelShift(slotId) {
+      state.confirmingCancelSlotId = '';
+      state.cancellingSlotId = slotId;
+      renderMyShifts();
+      renderChipsAndSlots();
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          state.cancellingSlotId = '';
+          if (!res || !res.ok) {
+            renderMyShifts();
+            renderChipsAndSlots();
+            showToast((res && res.message) || 'Could not cancel shift.', 'err');
+            return;
+          }
+          state.board = res.board;
+          renderAll();
+          showToast('Shift cancelled — the spot is now back open on the board.', 'warn');
+        })
+        .withFailureHandler(function (err) {
+          state.cancellingSlotId = '';
+          renderMyShifts();
+          renderChipsAndSlots();
+          showToast('Error cancelling shift: ' + err.message, 'err');
+        })
+        .portalCancelSlot({
+          slotId: slotId,
+          token: state.token,
+          guestEmail: state.guest ? state.guest.workerEmail : '',
+        });
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
