@@ -328,14 +328,39 @@
     .my-list { display: flex; flex-direction: column; gap: 7px; }
     .my-item {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      padding: 9px 12px;
+      padding: 10px 12px;
       border-radius: 9px;
       background: #f0fdf4;
       border: 1px solid var(--green-bdr);
       font-size: 13px;
+    }
+    .my-item.just-claimed {
+      outline: 2px solid #16a34a;
+      background: #dcfce7;
+    }
+    .locked-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .window-note {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
     }
 
     @media (max-width: 600px) {
@@ -478,11 +503,13 @@
       </div>
     </div>
 
-    <!-- MY UPCOMING SHIFTS -->
+    <!-- MY COMMITTED SHIFTS -->
     <div id="myShiftsCard" class="card" style="display:none;">
-      <div class="card-title">
-        <span>✅ Your Upcoming Scheduled Shifts</span>
+      <div class="card-title" style="margin-bottom:4px;">
+        <span>✅ Your Committed Shifts</span>
+        <span id="myShiftsCount" style="font-size:11.5px;color:var(--green);text-transform:none;letter-spacing:0;"></span>
       </div>
+      <div id="myShiftsPolicyNote" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></div>
       <div id="myShiftsList" class="my-list"></div>
     </div>
 
@@ -494,6 +521,7 @@
       </div>
       <div id="filterChips" class="chips"></div>
       <div id="slotsContainer"></div>
+      <div id="futureWindowBox" class="window-note" style="display:none;"></div>
     </div>
 
   </div>
@@ -521,7 +549,7 @@
         withSuccessHandler: function (fn) { onOk = fn; return runner; },
         withFailureHandler: function (fn) { onFail = fn; return runner; },
       };
-      ["portalLoadState", "portalCheckInStep1", "portalLookupStep2", "portalClaimSlot", "portalCancelSlot"].forEach(function (method) {
+      ["portalLoadState", "portalCheckInStep1", "portalLookupStep2", "portalRegisterGuest", "portalClaimSlot", "portalCancelSlot"].forEach(function (method) {
         runner[method] = function () {
           const args = Array.prototype.slice.call(arguments);
           fetch(API_URL, {
@@ -554,6 +582,7 @@
       pendingClaim: null,   // { eventId, role, title } when unauthenticated user taps Claim Shift
       confirmingCancelSlotId: '', // inline 2-step cancel confirmation (window.confirm is blocked in Apps Script cross-origin iframes!)
       cancellingSlotId: '',
+      justClaimedSlotId: '',
       step2ConfirmedPreview: null,
     };
 
@@ -561,8 +590,21 @@
       applyRouteToFilter();
       try {
         const raw = localStorage.getItem(TOKEN_STORAGE_KEY);
-        if (raw) state.token = JSON.parse(raw);
+        if (raw) {
+          state.token = JSON.parse(raw);
+          if (state.token && state.token.vid === 'GUEST' && state.token.guest) {
+            state.guest = state.token.guest;
+          }
+        }
       } catch (e) {}
+
+      // Refresh 2-hour grace window countdown labels every 30s without network calls.
+      setInterval(function () {
+        if (state.board && state.board.myShifts && state.board.myShifts.length) {
+          renderMyShifts();
+          renderChipsAndSlots();
+        }
+      }, 30000);
 
       // The Apps Script-hosted page arrives with the public board pre-rendered; the GitHub Pages copy loads it here.
       if (state.board) {
@@ -577,7 +619,13 @@
           .withSuccessHandler(function (res) {
             state.board = res.board;
             state.testMode = Boolean(res.testMode);
-            if (!res.authenticated && state.token) clearSavedToken(true);
+            if (res.upgradedToken) {
+              state.token = res.upgradedToken;
+              state.guest = null;
+              try { localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(res.upgradedToken)); } catch (e) {}
+            } else if (!res.authenticated && state.token) {
+              clearSavedToken(true);
+            }
             renderAll();
           })
           .withFailureHandler(function (err) {
@@ -722,7 +770,8 @@
       }
 
       const strip = document.getElementById('familyStrip');
-      const fam = state.board.family;
+      const fam = state.board && state.board.family;
+      const gSum = (state.board && state.board.guestSummary) || state.guest;
       if (fam) {
         strip.style.display = 'flex';
         const done = fam.doneHrs.toFixed(1);
@@ -736,16 +785,20 @@
           '<button class="link-inline" onclick="switchFamily()">Not you? Switch</button></div>' +
           '<div class="hrs-pills">' +
           '<span class="hpill good">' + done + ' / ' + req + ' hrs done</span>' +
-          (fam.upcomingHrs > 0 ? '<span class="hpill">' + up + ' hrs scheduled</span>' : '') +
+          (fam.upcomingHrs > 0 ? '<span class="hpill">' + up + ' hrs committed</span>' : '') +
           '<span class="hpill ' + (fam.leftHrs > 0 ? 'need' : 'good') + '">' +
           (fam.leftHrs > 0 ? (left + ' hrs remaining') : '✅ Requirement met!') + '</span>' +
           '</div>';
-      } else if (state.guest) {
+      } else if (gSum) {
         strip.style.display = 'flex';
+        const cHrs = typeof gSum.committedHrs === 'number' ? gSum.committedHrs : ((state.board && state.board.myShifts) || []).reduce(function (a, x) { return a + (x.hours || 0); }, 0);
         strip.innerHTML =
-          '<div><strong>Guest Claim Mode: ' + esc(state.guest.workerName) + '</strong> (' + esc(state.guest.workerEmail) + ')' +
-          '<br><span style="font-size:11.5px;color:#fef08a">Crediting: ' + esc(state.guest.claimNote) + ' (Coordinator will link hours)</span></div>' +
-          '<button class="link-inline" onclick="switchFamily()">Switch Family</button>';
+          '<div><strong>Signed in: ' + esc(gSum.workerName) + '</strong> (' + esc(gSum.workerEmail) + ')' +
+          (gSum.claimNote ? '<br><span style="font-size:11.5px;color:#fef08a">Crediting: ' + esc(gSum.claimNote) + ' (Coordinator links to family hours)</span> ' : ' ') +
+          '<button class="link-inline" onclick="switchFamily()">Not you? Switch</button></div>' +
+          '<div class="hrs-pills">' +
+          '<span class="hpill good">' + cHrs.toFixed(1) + ' hrs committed</span>' +
+          '</div>';
       } else {
         strip.style.display = 'none';
       }
@@ -766,20 +819,27 @@
 
     function clearSavedToken(silent) {
       state.token = null;
+      state.guest = null;
+      state.justClaimedSlotId = '';
       if (state.board) {
         state.board.family = null;
+        state.board.guestSummary = null;
         state.board.myShifts = [];
+        (state.board.groups || []).forEach(function (g) { g.myClaims = []; });
       }
       try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch (e) {}
+    }
+
+    function isSignedIn() {
+      return Boolean((state.board && (state.board.family || state.board.guestSummary)) || state.guest);
     }
 
     function renderCheckinVisibility() {
       const card = document.getElementById('checkinCard');
       const closeBtn = document.getElementById('closeCheckinBtn');
       const banner = document.getElementById('pendingClaimBanner');
-      const signedIn = Boolean((state.board && state.board.family) || state.guest);
 
-      if (signedIn) {
+      if (isSignedIn()) {
         card.style.display = 'none';
         return;
       }
@@ -811,33 +871,71 @@
       document.getElementById('checkinCard').style.display = 'none';
     }
 
-    function renderCancelActionHtml(slotId) {
+    function formatChangeRemaining(expiresAtMs) {
+      if (!expiresAtMs) return '';
+      const diffMs = expiresAtMs - Date.now();
+      if (diffMs <= 0) return '';
+      const totalMins = Math.ceil(diffMs / 60000);
+      if (totalMins >= 60) {
+        const h = Math.floor(totalMins / 60);
+        const m = totalMins % 60;
+        return h + 'h' + (m > 0 ? ' ' + m + 'm' : '') + ' left';
+      }
+      return totalMins + 'm left';
+    }
+
+    function isClaimEditable(claimObj) {
+      if (!claimObj || !claimObj.canChange) return false;
+      if (!claimObj.changeExpiresAtMs) return false;
+      return Date.now() < claimObj.changeExpiresAtMs;
+    }
+
+    function renderCommitmentActionHtml(claimObj, compact) {
+      const slotId = claimObj.slotId;
+      if (!isClaimEditable(claimObj)) {
+        return '<span class="locked-pill" title="Commitments lock 2 hours after signing up">🔒 Confirmed' + (compact ? '' : ' Commitment') + '</span>';
+      }
       if (state.cancellingSlotId === slotId) {
-        return '<button class="btn danger-outline" disabled>Cancelling...</button>';
+        return '<button class="btn danger-outline" disabled>Releasing...</button>';
       }
       if (state.confirmingCancelSlotId === slotId) {
         return '<span style="display:inline-flex;gap:5px;align-items:center">' +
-          '<button class="btn" style="background:#dc2626;padding:5px 10px;font-size:12px" onclick="executeCancelShift(\'' + esc(slotId) + '\')">Confirm Cancel</button>' +
+          '<button class="btn" style="background:#dc2626;padding:5px 10px;font-size:12px" onclick="executeCancelShift(\'' + esc(slotId) + '\')">Confirm Release</button>' +
           '<button class="btn outline" style="padding:5px 9px;font-size:12px" onclick="abortCancelShift()">Keep</button>' +
           '</span>';
       }
-      return '<button class="btn danger-outline" onclick="promptCancelShift(\'' + esc(slotId) + '\')">Cancel</button>';
+      const rem = formatChangeRemaining(claimObj.changeExpiresAtMs);
+      const lbl = compact ? ('Release (' + rem + ')') : ('Change / Release (' + rem + ')');
+      return '<button class="btn danger-outline" onclick="promptCancelShift(\'' + esc(slotId) + '\')">' + esc(lbl) + '</button>';
     }
 
     function renderMyShifts() {
       const card = document.getElementById('myShiftsCard');
       const list = document.getElementById('myShiftsList');
+      const policyEl = document.getElementById('myShiftsPolicyNote');
+      const countEl = document.getElementById('myShiftsCount');
       const shifts = (state.board && state.board.myShifts) || [];
       if (!shifts.length) { card.style.display = 'none'; return; }
       card.style.display = 'block';
+
+      const totalHrs = shifts.reduce(function (a, s) { return a + (s.hours || 0); }, 0);
+      countEl.textContent = shifts.length + ' shift' + (shifts.length === 1 ? '' : 's') + ' (' + totalHrs.toFixed(1) + ' hrs)';
+      const coord = (state.board && state.board.coordinatorEmail) || 'edhllvolunteer@gmail.com';
+      const winHrs = Math.round(((state.board && state.board.changeWindowMins) || 120) / 60);
+      policyEl.innerHTML = 'Need to switch time blocks? You can release or change a shift for <strong>' + winHrs +
+        ' hours</strong> after signing up. After ' + winHrs + ' hours, commitments lock (email <a href="mailto:' +
+        esc(coord) + '" style="color:var(--blue)">' + esc(coord) + '</a> if you need to arrange a substitute).';
+
       list.innerHTML = shifts.map(function (sh) {
-        return '<div class="my-item">' +
-          '<div><strong>' + esc(sh.role) + ' — ' + esc(sh.title) + '</strong><br>' +
-          '<span style="font-size:12px;color:var(--muted)">' + esc(sh.date + ' • ' + sh.startTime + ' – ' + sh.endTime + ' • ' + sh.location) +
+        const highlightCls = state.justClaimedSlotId === sh.slotId ? ' just-claimed' : '';
+        return '<div class="my-item' + highlightCls + '">' +
+          '<div><strong>' + esc(sh.role) + ' — ' + esc(sh.title) + '</strong>' +
+          (sh.unlinked ? ' <span style="font-size:11px;color:#92400e;font-weight:700">(Pending family link)</span>' : '') +
+          '<br><span style="font-size:12px;color:var(--muted)">' + esc(sh.date + ' • ' + sh.startTime + ' – ' + sh.endTime + ' • ' + sh.location) +
           ' (+' + sh.hours + ' hrs)</span></div>' +
           (sh.status === 'CONFIRMED'
-            ? renderCancelActionHtml(sh.slotId)
-            : '<span class="badge-open">Completed</span>') +
+            ? renderCommitmentActionHtml(sh, false)
+            : '<span class="badge-open">✓ Completed</span>') +
           '</div>';
       }).join('');
     }
@@ -893,12 +991,30 @@
         if (state.activeFilter.indexOf('EVENT:') === 0) {
           return g.eventId === state.activeFilter.slice(6);
         }
-        // In ALL view, hide completely full non-team shifts unless claimed by this family (keeps board clean while showing filled roles on Team view!)
-        return g.openSpots > 0 || Boolean(g.familyClaimedSlotId);
+        // In ALL view, hide completely full non-team shifts unless claimed by this user (keeps board clean while showing filled roles on Team view!)
+        return g.openSpots > 0 || Boolean(g.myClaims && g.myClaims.length);
       });
 
       const openTotal = filtered.reduce(function (a, g) { return a + g.openSpots; }, 0);
       document.getElementById('openCountLabel').textContent = openTotal + ' open spot' + (openTotal === 1 ? '' : 's');
+
+      // Rolling 14-day sign-up window footer notice
+      const fwBox = document.getElementById('futureWindowBox');
+      const fw = state.board && state.board.futureWindow;
+      if (fw && fw.lockedOpenSpots > 0) {
+        fwBox.style.display = 'block';
+        fwBox.innerHTML = '📅 <strong>Rolling ' + esc(fw.defaultDaysAhead || 14) + '-Day Sign-Up Window:</strong> ' +
+          '<strong>' + esc(fw.lockedOpenSpots) + '</strong> additional shift spot' + (fw.lockedOpenSpots === 1 ? '' : 's') +
+          ' across ' + esc(fw.lockedEvents) + ' future date' + (fw.lockedEvents === 1 ? '' : 's') +
+          ' will unlock automatically ' + esc(fw.defaultDaysAhead || 14) + ' days ahead' +
+          (fw.nextOpensOn ? ' (next shifts open <strong>' + esc(fw.nextOpensOn) + '</strong>).' : '.');
+      } else if (fw) {
+        fwBox.style.display = 'block';
+        fwBox.innerHTML = '📅 <strong>Note:</strong> Concessions &amp; regular-season shifts open on a rolling <strong>' +
+          esc(fw.defaultDaysAhead || 14) + '-day window</strong> ahead of each date.';
+      } else {
+        fwBox.style.display = 'none';
+      }
 
       const container = document.getElementById('slotsContainer');
       if (!filtered.length) {
@@ -919,7 +1035,8 @@
       const isTeal = state.activeFilter.indexOf('TEAM:') === 0;
       container.innerHTML = dateOrder.map(function (hdr) {
         const cards = byDate[hdr].map(function (g) {
-          const isMine = Boolean(g.familyClaimedSlotId);
+          const myClaims = g.myClaims || [];
+          const isMine = myClaims.length > 0;
           const isOpen = g.openSpots > 0;
           const isTeamMatch = myTeamSlugs.some(function (s) { return g.teamSlugs.indexOf(s) !== -1; });
           const cls = 'slot-card' + (isMine ? ' mine' : (isTeamMatch ? ' team-match' : (!isOpen ? ' full' : '')));
@@ -935,9 +1052,12 @@
 
           let actionHtml = '';
           if (isMine) {
-            actionHtml = '<span style="display:inline-flex;align-items:center;gap:8px">' +
-              '<span style="font-size:12px;font-weight:700;color:var(--green)">✓ Claimed by You</span>' +
-              renderCancelActionHtml(g.familyClaimedSlotId) +
+            const countTxt = myClaims.length > 1 ? ('✓ Committed (×' + myClaims.length + ')') : '✓ Committed';
+            actionHtml = '<span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:7px">' +
+              '<span style="font-size:12px;font-weight:800;color:var(--green)">' + countTxt + '</span>' +
+              renderCommitmentActionHtml(myClaims[myClaims.length - 1], true) +
+              (isOpen ? '<button class="link-inline" style="color:var(--blue);font-size:11.5px;font-weight:700" onclick="onTapClaim(\'' +
+                esc(g.eventId) + '\',\'' + esc(g.role).replace(/'/g, "\\'") + '\',\'' + esc(g.title).replace(/'/g, "\\'") + '\', this)">+2nd Spot</button>' : '') +
               '</span>';
           } else if (isOpen) {
             actionHtml = '<button class="btn' + (isTeal ? ' teal' : '') + '" onclick="onTapClaim(\'' +
@@ -1074,21 +1194,47 @@
         showToast('Please enter your name, email, and the player/team this shift should be credited to.', 'warn');
         return;
       }
-      state.guest = { workerName: workerName, workerEmail: workerEmail, workerPhone: workerPhone, claimNote: claimNote };
+      const guestObj = { workerName: workerName, workerEmail: workerEmail, workerPhone: workerPhone, claimNote: claimNote };
+      state.guest = guestObj;
       const pending = state.pendingClaim;
       state.pendingClaim = null;
-      renderAll();
+
       if (pending) {
+        renderAll();
         executeClaim(pending.eventId, pending.role, null);
-      } else {
-        showToast('Ready! Tap <b>Claim Shift</b> on any open time block below to reserve your spot.', 'ok');
+        return;
       }
+
+      const btn = document.getElementById('btnStep3');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Save & Claim Open Shifts →';
+          if (!res || !res.ok) {
+            showToast((res && res.message) || 'Please check your details.', 'warn');
+            return;
+          }
+          state.token = res.token;
+          state.board = res.board;
+          if (res.token && res.token.vid !== 'GUEST') state.guest = null;
+          try { localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(res.token)); } catch (e) {}
+          renderAll();
+          showToast('Ready! Tap <b>Claim Shift</b> on any open time block below to reserve your spot.', 'ok');
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Save & Claim Open Shifts →';
+          showToast('Error: ' + err.message, 'err');
+        })
+        .portalRegisterGuest(guestObj);
     }
 
     function completeSignIn(token, board) {
       state.token = token;
       state.board = board;
-      state.guest = null;
+      state.guest = (token && token.vid === 'GUEST') ? (token.guest || null) : null;
       try { localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(token)); } catch (e) {}
       const pending = state.pendingClaim;
       state.pendingClaim = null;
@@ -1096,15 +1242,16 @@
       if (pending) {
         executeClaim(pending.eventId, pending.role, null);
       } else {
-        showToast('Welcome, <strong>' + esc(board.family.familyName) + '</strong>! Tap any open shift below to claim in 1 click.', 'ok');
+        const greet = (board && board.family && board.family.familyName) ||
+          (board && board.guestSummary && board.guestSummary.workerName) || 'Volunteer';
+        showToast('Welcome, <strong>' + esc(greet) + '</strong>! Tap any open shift below to claim in 1 click.', 'ok');
       }
     }
 
-    // ---------- Claim & Cancel ----------
+    // ---------- Claim & Release ----------
 
     function onTapClaim(eventId, role, title, btnEl) {
-      const signedIn = Boolean((state.board && state.board.family) || state.guest);
-      if (!signedIn) {
+      if (!isSignedIn()) {
         state.pendingClaim = { eventId: eventId, role: role, title: title };
         renderCheckinVisibility();
         document.getElementById('checkinCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1115,7 +1262,8 @@
     }
 
     function executeClaim(eventId, role, btnEl) {
-      if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Claiming...'; }
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Saving commitment...'; }
+      else { showToast('Saving your shift commitment...', 'warn'); }
       google.script.run
         .withSuccessHandler(function (res) {
           if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Claim Shift'; }
@@ -1128,12 +1276,22 @@
             showToast((res && res.message) || 'Could not claim shift.', 'err');
             return;
           }
+          if (res.token) {
+            state.token = res.token;
+            if (res.token.guest) state.guest = res.token.guest;
+            try { localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(res.token)); } catch (e) {}
+          }
+          state.justClaimedSlotId = res.slotId || '';
           state.board = res.board;
           renderAll();
           if (res.unlinked) {
-            showToast('✅ Spot reserved! Your shift is confirmed and flagged for our Volunteer Coordinator to link to your family hours.', 'ok');
+            showToast('✅ Committed to <strong>' + esc(role) + '</strong>! Listed under <b>Your Committed Shifts</b> below (you have 2 hours if you need to change slots).', 'ok');
           } else {
-            showToast('✅ Shift confirmed for <strong>' + esc(role) + '</strong>! Your family volunteer hours updated automatically.', 'ok');
+            showToast('✅ Committed to <strong>' + esc(role) + '</strong>! Your family hours updated automatically (2-hour change window active).', 'ok');
+          }
+          const myCard = document.getElementById('myShiftsCard');
+          if (myCard && myCard.style.display !== 'none') {
+            myCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           }
         })
         .withFailureHandler(function (err) {
@@ -1175,9 +1333,10 @@
             showToast((res && res.message) || 'Could not cancel shift.', 'err');
             return;
           }
+          state.justClaimedSlotId = '';
           state.board = res.board;
           renderAll();
-          showToast('Shift cancelled — the spot is now back open on the board.', 'warn');
+          showToast('Shift released within the 2-hour change window — the spot is now back open on the board.', 'warn');
         })
         .withFailureHandler(function (err) {
           state.cancellingSlotId = '';
