@@ -93,6 +93,7 @@
       gap: 10px;
     }
     .hero.teal-mode { background: linear-gradient(135deg, #0f172a 0%, #115e59 100%); }
+    .hero.board-mode { background: linear-gradient(135deg, #0f172a 0%, #4c1d95 100%); }
     .hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .hero-tag {
       display: inline-block;
@@ -188,6 +189,7 @@
 
     /* 3-Step Funnel Check-In Card */
     .checkin-card { border-top: 4px solid var(--blue-mid); }
+    .checkin-card.board-checkin { border-top: 4px solid var(--purple); }
     .step-box { display: flex; flex-direction: column; gap: 10px; }
     .step-divider { border-top: 1px dashed var(--border); margin: 12px 0; padding-top: 12px; }
     .step-badge {
@@ -274,6 +276,7 @@
     }
     .chip.active { background: var(--blue-soft); border-color: var(--blue-bdr); color: var(--blue); font-weight: 700; }
     .chip.active-teal { background: var(--teal-soft); border-color: #99f6e4; color: var(--teal); font-weight: 700; }
+    .chip.active-purple { background: var(--purple-soft); border-color: #c4b5fd; color: var(--purple); font-weight: 700; }
 
     /* Shift List */
     .date-group { margin-top: 10px; }
@@ -303,7 +306,8 @@
     .slot-card.mine { background: #f0fdf4; border-color: var(--green-bdr); }
     .slot-card.full { background: #f8fafc; opacity: 0.82; }
     .slot-main h4 { font-size: 14px; font-weight: 800; color: var(--navy); }
-    .slot-meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .slot-desc { font-size: 12px; color: #334155; margin-top: 3px; line-height: 1.38; }
+    .slot-meta { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
     .slot-sub { font-size: 11.5px; color: var(--light); margin-top: 3px; }
     .slot-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
@@ -404,6 +408,37 @@
 
     <!-- STATUS TOAST -->
     <div id="toastBox" class="toast"></div>
+
+    <!-- 1-STEP INTERNAL BOARD MEMBER CHECK-IN CARD (?board=1 only) -->
+    <div id="boardCheckinCard" class="card checkin-card board-checkin" style="display:none;">
+      <div class="card-title">
+        <span>⚾ Board Member Sign-In</span>
+        <button id="closeBoardCheckinBtn" class="link-inline" style="color:#64748b;display:none;" onclick="hideBoardCheckin()">Cancel</button>
+      </div>
+      <div id="pendingBoardClaimBanner" class="hint-box" style="display:none;margin-bottom:10px;background:#f5f3ff;border-color:#ddd6fe;color:#4c1d95;"></div>
+      <div class="step-box">
+        <div style="font-size:12.5px;color:var(--muted);">
+          Enter your name and email once (remembered on this device) so the Board knows who is covering each station and where to send your confirmation:
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="bName">Your Full Name</label>
+            <input id="bName" type="text" placeholder="Carleigh Foggiato" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="bEmail">Email Address</label>
+            <input id="bEmail" type="email" placeholder="boardmember@gmail.com" autocomplete="email" />
+          </div>
+        </div>
+        <div class="form-grid" style="grid-template-columns: 1fr auto;">
+          <div class="field">
+            <label for="bPhone">Cell Phone (optional — for day-of coordination)</label>
+            <input id="bPhone" type="tel" placeholder="916-555-0199" autocomplete="tel" />
+          </div>
+          <button id="btnBoardSignin" class="btn purple" onclick="submitBoardSignin()">Continue →</button>
+        </div>
+      </div>
+    </div>
 
     <!-- 3-STEP SELF-HEALING CHECK-IN CARD -->
     <div id="checkinCard" class="card checkin-card" style="display:none;">
@@ -531,7 +566,7 @@
     const BOOT = (function () {
       const q = new URLSearchParams(window.location.search);
       return {
-        route: { src: q.get('src') || '', type: q.get('type') || '', event: q.get('event') || '', team: q.get('team') || '' },
+        route: { src: q.get('src') || '', type: q.get('type') || '', event: q.get('event') || '', team: q.get('team') || '', board: q.get('board') || '' },
         publicBoard: null,
         testMode: false,
         baseUrl: window.location.origin + window.location.pathname,
@@ -570,15 +605,34 @@
       return runner;
     }
     const TOKEN_STORAGE_KEY = 'edhll_vol_token_v1';
+    const BOARD_PROFILE_STORAGE_KEY = 'edhll_vol_board_profile_v1';
+
+    // Station instructions ("where/how to help"), mirrored on client so descriptions render immediately.
+    const CLIENT_ROLE_DESCRIPTIONS = {
+      'Set Up / Get All Supplies': 'Bring all supplies from the fields to Promontory and set up stations.',
+      'Volunteer Brief': "Brief all volunteers on stations, field rules, and the day's flow.",
+      'Check In Station': 'Check in players for assessments (at least 2 board members at all times).',
+      'Field Warden': 'Keep everyone off the field except players and managers/coaches with badges.',
+      'Announcer': 'Call players and groups to stations.',
+      'Pitching Machine Operator': 'Run the pitching machine for hitting assessments.',
+      'First Aid Station': 'Set up, monitor, and act as runner for the first aid station.',
+      'Infield/Outfield Station Helper': 'Help run the infield/outfield station (Oakridge HS players are helping too).',
+      'Field Reset': 'Reset the field between Majors and Minors 8.',
+      'Clean Up / Take Things Home': 'Clean up and take supplies home overnight (Saturday) or back to storage (Sunday).',
+      'Bleacher Monitor': 'Watch kids on the bleachers, keep them off the field, and make sure no one swings bats near others.',
+      'Uniform Try-On & Spirit Wear': 'Help with player uniform try-on sizing and spirit wear.',
+    };
 
     let state = {
-      route: BOOT.route || { src: '', type: '', event: '', team: '' },
-      board: BOOT.publicBoard,
+      route: Object.assign({ src: '', type: '', event: '', team: '', board: '' }, BOOT.route || {}),
+      board: null,
       testMode: Boolean(BOOT.testMode),
       baseUrl: BOOT.baseUrl || '',
       token: null,
       guest: null,          // Step 3 guest session { workerName, workerEmail, workerPhone, claimNote }
-      activeFilter: 'AUTO', // 'AUTO', 'ALL', 'TEAM:<slug>', 'TYPE:<type>', 'EVENT:<id>'
+      boardProfile: null,   // Saved individual Board member { workerName, workerEmail, workerPhone }
+      editingBoardProfile: false,
+      activeFilter: 'AUTO', // 'AUTO', 'ALL', 'TEAM:<slug>', 'TYPE:<type>', 'EVENT:<id>', 'DATE:<yyyy-mm-dd>'
       pendingClaim: null,   // { eventId, role, title } when unauthenticated user taps Claim Shift
       confirmingCancelSlotId: '', // inline 2-step cancel confirmation (window.confirm is blocked in Apps Script cross-origin iframes!)
       cancellingSlotId: '',
@@ -586,8 +640,71 @@
       step2ConfirmedPreview: null,
     };
 
+    function isBoardMode() {
+      const b = String((state.route && state.route.board) || '').trim().toLowerCase();
+      return b === '1' || b === 'true' || b === 'yes';
+    }
+
+    function isBoardEventType(evType) {
+      return /^board\b/i.test(String(evType || '').trim());
+    }
+
+    function audienceOpts() {
+      return { audience: isBoardMode() ? 'board' : 'parent' };
+    }
+
+    /** Enforces strict client-side Board vs. Parent separation + role descriptions on every board payload. */
+    function normalizeBoardForAudience(rawBoard) {
+      if (!rawBoard) return null;
+      const wantBoard = isBoardMode();
+      const copy = Object.assign({}, rawBoard);
+      copy.groups = (rawBoard.groups || []).filter(function (g) {
+        const gBoard = Boolean(g.isBoard || isBoardEventType(g.eventType));
+        return gBoard === wantBoard;
+      }).map(function (g) {
+        const labels = (g.filledLabels || []).map(function (lbl) {
+          return wantBoard ? String(lbl || '').replace(/\s*\(Pending Link\)/i, '') : String(lbl || '');
+        });
+        return Object.assign({}, g, {
+          isBoard: Boolean(g.isBoard || isBoardEventType(g.eventType)),
+          description: g.description || CLIENT_ROLE_DESCRIPTIONS[g.role] || '',
+          filledLabels: labels,
+        });
+      });
+      copy.eventTypes = (rawBoard.eventTypes || []).filter(function (tp) {
+        return isBoardEventType(tp) === wantBoard;
+      });
+      copy.myShifts = (rawBoard.myShifts || []).filter(function (sh) {
+        if (!wantBoard) return true;
+        if (typeof sh.isBoard === 'boolean') return sh.isBoard;
+        return /^EV_BRD_/i.test(String(sh.eventId || ''));
+      }).map(function (sh) {
+        return Object.assign({}, sh, {
+          description: sh.description || CLIENT_ROLE_DESCRIPTIONS[sh.role] || '',
+        });
+      });
+      return copy;
+    }
+
+    function formatPrettyDate(yyyyMmDd, includeYear) {
+      const m = String(yyyyMmDd || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return String(yyyyMmDd || '');
+      const dt = new Date(+m[1], +m[2] - 1, +m[3], 12, 0, 0);
+      if (isNaN(dt.getTime())) return String(yyyyMmDd || '');
+      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return days[dt.getDay()] + ', ' + months[dt.getMonth()] + ' ' + dt.getDate() + (includeYear ? ', ' + dt.getFullYear() : '');
+    }
+
     function init() {
       applyRouteToFilter();
+      if (BOOT.publicBoard) {
+        state.board = normalizeBoardForAudience(BOOT.publicBoard);
+      }
+      try {
+        const rawBp = localStorage.getItem(BOARD_PROFILE_STORAGE_KEY);
+        if (rawBp) state.boardProfile = JSON.parse(rawBp);
+      } catch (e) {}
       try {
         const raw = localStorage.getItem(TOKEN_STORAGE_KEY);
         if (raw) {
@@ -615,32 +732,44 @@
       }
 
       if ((state.token && state.token.vid) || !state.board) {
-        google.script.run
-          .withSuccessHandler(function (res) {
-            state.board = res.board;
-            state.testMode = Boolean(res.testMode);
-            if (res.upgradedToken) {
-              state.token = res.upgradedToken;
-              state.guest = null;
-              try { localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(res.upgradedToken)); } catch (e) {}
-            } else if (!res.authenticated && state.token) {
-              clearSavedToken(true);
-            }
-            renderAll();
-          })
-          .withFailureHandler(function (err) {
-            if (!state.board) {
-              document.getElementById('slotsContainer').innerHTML =
-                '<div style="padding:18px;text-align:center;color:#991b1b;font-size:13.5px">We couldn\'t load the volunteer shifts right now. Please refresh the page in a minute.</div>';
-            }
-            showToast('Could not load shifts: ' + esc(err.message), 'err');
-          })
-          .portalLoadState(state.token && state.token.vid ? state.token : null);
+        reloadBoardForCurrentRoute();
       }
+    }
+
+    function reloadBoardForCurrentRoute() {
+      if (!state.board) {
+        document.getElementById('slotsContainer').innerHTML =
+          '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13.5px">Loading open shifts…</div>';
+      }
+      google.script.run
+        .withSuccessHandler(function (res) {
+          state.board = normalizeBoardForAudience(res.board);
+          state.testMode = Boolean(res.testMode);
+          if (res.upgradedToken) {
+            state.token = res.upgradedToken;
+            state.guest = null;
+            try { localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(res.upgradedToken)); } catch (e) {}
+          } else if (!res.authenticated && state.token) {
+            clearSavedToken(true);
+          }
+          renderAll();
+        })
+        .withFailureHandler(function (err) {
+          if (!state.board) {
+            document.getElementById('slotsContainer').innerHTML =
+              '<div style="padding:18px;text-align:center;color:#991b1b;font-size:13.5px">We couldn\'t load the volunteer shifts right now. Please refresh the page in a minute.</div>';
+          }
+          showToast('Could not load shifts: ' + esc(err.message), 'err');
+        })
+        .portalLoadState(state.token && state.token.vid ? state.token : null, audienceOpts());
     }
 
     function applyRouteToFilter() {
       const r = state.route;
+      if (isBoardMode()) {
+        state.activeFilter = r.event ? ('EVENT:' + r.event) : 'ALL';
+        return;
+      }
       if (r.team) state.activeFilter = 'TEAM:' + slugify(r.team);
       else if (r.event) state.activeFilter = 'EVENT:' + r.event;
       else if (r.type) state.activeFilter = 'TYPE:' + r.type.toLowerCase();
@@ -666,15 +795,25 @@
     // ---------- Test Mode Switcher ----------
 
     function setSimulatedRoute(newRoute) {
-      state.route = Object.assign({ src: '', type: '', event: '', team: '' }, newRoute);
+      const wasBoard = isBoardMode();
+      state.route = Object.assign({ src: '', type: '', event: '', team: '', board: '' }, newRoute);
       applyRouteToFilter();
       showToast('', '');
+      if (wasBoard !== isBoardMode()) {
+        state.board = null;
+        renderHero();
+        reloadBoardForCurrentRoute();
+        return;
+      }
       renderAll();
     }
 
     function resetTokenForTest() {
       clearSavedToken(false);
       state.guest = null;
+      state.boardProfile = null;
+      state.editingBoardProfile = false;
+      try { localStorage.removeItem(BOARD_PROFILE_STORAGE_KEY); } catch (e) {}
       state.pendingClaim = null;
       showToast('Cleared saved 120-day browser token. You are now viewing the portal as a first-time visitor.', 'warn');
       renderAll();
@@ -683,6 +822,7 @@
     function currentShareUrl() {
       const base = state.baseUrl || window.location.href.split('?')[0];
       const r = state.route;
+      if (isBoardMode()) return base + '?board=1';
       if (r.team) return base + '?team=' + encodeURIComponent(slugify(r.team));
       if (r.event) return base + '?event=' + encodeURIComponent(r.event);
       if (r.type) return base + '?type=' + encodeURIComponent(r.type);
@@ -707,18 +847,23 @@
 
       const r = state.route;
       const btns = [];
-      const isLeague = !r.team && !r.type && !r.event;
-      btns.push({ label: '📢 Mass League Blast (?src=league)', active: isLeague, fn: function () { setSimulatedRoute({ src: 'league' }); } });
+      const boardAct = isBoardMode();
+      btns.push({ label: '🔒 Internal Board Link (?board=1)', active: boardAct, fn: function () { setSimulatedRoute({ board: '1' }); } });
 
-      (state.board.eventTypes || []).forEach(function (tp) {
-        const act = r.type && r.type.toLowerCase() === tp.toLowerCase();
-        btns.push({ label: '🎯 ' + tp + ' Mass Link (?type=' + tp + ')', active: act, fn: function () { setSimulatedRoute({ type: tp }); } });
-      });
+      const isLeague = !boardAct && !r.team && !r.type && !r.event;
+      btns.push({ label: '📢 Parent Mass Blast (?src=league)', active: isLeague, fn: function () { setSimulatedRoute({ src: 'league' }); } });
 
-      (state.board.teams || []).forEach(function (tm) {
-        const act = r.team && slugify(r.team) === tm.slug;
-        btns.push({ label: '🧢 Team Email: ' + tm.name + ' (?team=' + tm.slug + ')', active: act, fn: function () { setSimulatedRoute({ team: tm.slug }); } });
-      });
+      if (!boardAct && state.board) {
+        (state.board.eventTypes || []).forEach(function (tp) {
+          const act = r.type && r.type.toLowerCase() === tp.toLowerCase();
+          btns.push({ label: '🎯 ' + tp + ' Mass Link (?type=' + tp + ')', active: act, fn: function () { setSimulatedRoute({ type: tp }); } });
+        });
+
+        (state.board.teams || []).forEach(function (tm) {
+          const act = r.team && slugify(r.team) === tm.slug;
+          btns.push({ label: '🧢 Team Email: ' + tm.name + ' (?team=' + tm.slug + ')', active: act, fn: function () { setSimulatedRoute({ team: tm.slug }); } });
+        });
+      }
 
       const container = document.getElementById('testLinkButtons');
       container.innerHTML = '';
@@ -743,36 +888,61 @@
     function renderHero() {
       const hero = document.getElementById('heroBox');
       const r = state.route;
-      const isTeamMode = Boolean(r.team);
-      hero.className = 'hero' + (isTeamMode ? ' teal-mode' : '');
+      const boardMode = isBoardMode();
+      const isTeamMode = !boardMode && Boolean(r.team);
+      hero.className = 'hero' + (boardMode ? ' board-mode' : (isTeamMode ? ' teal-mode' : ''));
+      document.title = boardMode ? 'EDHLL Board Sign-Up — 2027 Assessments' : 'EDHLL Volunteer Sign-Up';
+      document.getElementById('boardHeading').textContent = boardMode ? 'Open Board Assessment Stations' : 'Open Volunteer Shifts';
 
-      const totalOpen = (state.board.groups || []).reduce(function (a, g) { return a + g.openSpots; }, 0);
+      const groups = (state.board && state.board.groups) || [];
+      const totalOpen = groups.reduce(function (a, g) { return a + g.openSpots; }, 0);
       const switchBtn = document.getElementById('heroSwitchBtn');
 
-      if (isTeamMode) {
+      if (boardMode) {
+        document.getElementById('heroTag').textContent = '⚾ EDHLL Board of Directors • Internal Sign-Up';
+        document.getElementById('heroTitle').textContent = '2027 Spring Assessments — Board Stations';
+        document.getElementById('heroSub').textContent = 'Claim your Saturday & Sunday Assessment stations below. Each station shows where & how to help.';
+        switchBtn.style.display = 'none';
+      } else if (isTeamMode) {
         const tName = findTeamNameBySlug(slugify(r.team));
         document.getElementById('heroTag').textContent = '⚾ Team Volunteer Portal • Zero-Wall Preview';
         document.getElementById('heroTitle').textContent = tName + ' — Team & Game Shifts';
-        document.getElementById('heroSub').textContent = 'See open team duties immediately below, or switch to Tryout Day & league-wide shifts.';
+        document.getElementById('heroSub').textContent = 'See open team duties immediately below, or switch to Assessments & league-wide shifts.';
         switchBtn.style.display = 'inline-block';
-        switchBtn.textContent = 'View Tryout Day & All League (' + totalOpen + ' open) ↗';
+        switchBtn.textContent = 'View Assessments & All League (' + totalOpen + ' open) ↗';
       } else if (r.type) {
         document.getElementById('heroTag').textContent = '⚾ El Dorado Hills Little League • Event Sign-Up';
         document.getElementById('heroTitle').textContent = r.type + ' Volunteer Shifts';
-        document.getElementById('heroSub').textContent = 'Pick any 2-hour block below to help out and earn family volunteer hours.';
+        document.getElementById('heroSub').textContent = 'Pick any open Assessment shift below to help out and earn family volunteer hours.';
         switchBtn.style.display = 'inline-block';
         switchBtn.textContent = 'Show All League Shifts (' + totalOpen + ')';
       } else {
         document.getElementById('heroTag').textContent = '⚾ El Dorado Hills Little League';
         document.getElementById('heroTitle').textContent = 'EDHLL Open Volunteer Shifts';
-        document.getElementById('heroSub').textContent = 'Claim Tryout Day, Snack Shack, Field Crew, or Team shifts — automatically tracked to your family.';
+        document.getElementById('heroSub').textContent = 'Claim Assessments, Concessions, Field Crew, or Team shifts — automatically tracked to your family.';
         switchBtn.style.display = 'none';
       }
 
       const strip = document.getElementById('familyStrip');
       const fam = state.board && state.board.family;
       const gSum = (state.board && state.board.guestSummary) || state.guest;
-      if (fam) {
+      if (boardMode && (fam || gSum)) {
+        strip.style.display = 'flex';
+        const bShifts = (state.board && state.board.myShifts) || [];
+        const bHrs = bShifts.reduce(function (a, x) { return a + (x.hours || 0); }, 0);
+        const displayName = (state.boardProfile && state.boardProfile.workerName) ||
+          (fam && fam.workerName) || (gSum && gSum.workerName) || (fam && fam.familyName) || 'Board Member';
+        const displayEmail = (fam && (fam.activeEmail || fam.primaryEmail)) || (gSum && gSum.workerEmail) || '';
+        strip.innerHTML =
+          '<div><strong>Signing up as: ' + esc(displayName) + '</strong>' +
+          (displayEmail ? ' <span style="color:#ddd6fe;font-size:12px">(' + esc(displayEmail) + ')</span>' : '') +
+          '<br><button class="link-inline" style="color:#ddd6fe" onclick="editBoardProfile()">Edit name</button>' +
+          ' &nbsp;·&nbsp; <button class="link-inline" style="color:#ddd6fe" onclick="switchFamily()">Switch account</button></div>' +
+          '<div class="hrs-pills">' +
+          '<span class="hpill good">' + bShifts.length + ' Board station' + (bShifts.length === 1 ? '' : 's') +
+          (bHrs > 0 ? ' (' + bHrs.toFixed(2).replace(/\.00$/, '.0').replace(/(\.\d)0$/, '$1') + ' hrs)' : '') + '</span>' +
+          '</div>';
+      } else if (fam) {
         strip.style.display = 'flex';
         const done = fam.doneHrs.toFixed(1);
         const up = fam.upcomingHrs.toFixed(1);
@@ -805,7 +975,7 @@
     }
 
     function switchToAllLeague() {
-      state.route = { src: 'league', type: '', event: '', team: '' };
+      state.route = { src: 'league', type: '', event: '', team: '', board: '' };
       state.activeFilter = 'ALL';
       renderAll();
     }
@@ -813,8 +983,34 @@
     function switchFamily() {
       clearSavedToken(false);
       state.guest = null;
-      document.getElementById('checkinCard').style.display = 'block';
+      state.boardProfile = null;
+      state.editingBoardProfile = false;
+      try { localStorage.removeItem(BOARD_PROFILE_STORAGE_KEY); } catch (e) {}
       renderAll();
+    }
+
+    function editBoardProfile() {
+      state.editingBoardProfile = true;
+      const fam = state.board && state.board.family;
+      const gSum = (state.board && state.board.guestSummary) || state.guest;
+      const curName = (state.boardProfile && state.boardProfile.workerName) ||
+        (fam && fam.workerName) || (gSum && gSum.workerName) || '';
+      const curEmail = (state.boardProfile && state.boardProfile.workerEmail) ||
+        (fam && (fam.activeEmail || fam.primaryEmail)) || (gSum && gSum.workerEmail) || '';
+      const curPhone = (state.boardProfile && state.boardProfile.workerPhone) ||
+        (fam && fam.workerPhone) || (gSum && gSum.workerPhone) || '';
+      document.getElementById('bName').value = curName;
+      document.getElementById('bEmail').value = curEmail;
+      document.getElementById('bPhone').value = curPhone;
+      renderCheckinVisibility();
+      document.getElementById('boardCheckinCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('bName').focus();
+    }
+
+    function hideBoardCheckin() {
+      state.editingBoardProfile = false;
+      state.pendingClaim = null;
+      document.getElementById('boardCheckinCard').style.display = 'none';
     }
 
     function clearSavedToken(silent) {
@@ -836,9 +1032,31 @@
 
     function renderCheckinVisibility() {
       const card = document.getElementById('checkinCard');
+      const boardCard = document.getElementById('boardCheckinCard');
       const closeBtn = document.getElementById('closeCheckinBtn');
       const banner = document.getElementById('pendingClaimBanner');
 
+      if (isBoardMode()) {
+        card.style.display = 'none';
+        const bBanner = document.getElementById('pendingBoardClaimBanner');
+        const bClose = document.getElementById('closeBoardCheckinBtn');
+        if (isSignedIn() && !state.editingBoardProfile) {
+          boardCard.style.display = 'none';
+          return;
+        }
+        boardCard.style.display = 'block';
+        bClose.style.display = (isSignedIn() || state.pendingClaim) ? 'inline' : 'none';
+        if (state.pendingClaim) {
+          bBanner.style.display = 'block';
+          bBanner.innerHTML = 'Almost done! Enter your name &amp; email below to confirm <strong>' +
+            esc(state.pendingClaim.role) + '</strong> (' + esc(state.pendingClaim.title) + ').';
+        } else {
+          bBanner.style.display = 'none';
+        }
+        return;
+      }
+
+      boardCard.style.display = 'none';
       if (isSignedIn()) {
         card.style.display = 'none';
         return;
@@ -928,11 +1146,15 @@
 
       list.innerHTML = shifts.map(function (sh) {
         const highlightCls = state.justClaimedSlotId === sh.slotId ? ' just-claimed' : '';
+        const descLine = sh.description
+          ? '<br><span style="font-size:12px;color:#334155">' + esc(sh.description) + '</span>'
+          : '';
         return '<div class="my-item' + highlightCls + '">' +
           '<div><strong>' + esc(sh.role) + ' — ' + esc(sh.title) + '</strong>' +
-          (sh.unlinked ? ' <span style="font-size:11px;color:#92400e;font-weight:700">(Pending family link)</span>' : '') +
-          '<br><span style="font-size:12px;color:var(--muted)">' + esc(sh.date + ' • ' + sh.startTime + ' – ' + sh.endTime + ' • ' + sh.location) +
-          ' (+' + sh.hours + ' hrs)</span></div>' +
+          (sh.unlinked && !isBoardMode() ? ' <span style="font-size:11px;color:#92400e;font-weight:700">(Pending family link)</span>' : '') +
+          descLine +
+          '<br><span style="font-size:12px;color:var(--muted)">' + esc(formatPrettyDate(sh.date, false) + ' • ' + sh.startTime + ' – ' + sh.endTime + ' • ' + sh.location) +
+          ' (' + sh.hours + ' hrs)</span></div>' +
           (sh.status === 'CONFIRMED'
             ? renderCommitmentActionHtml(sh, false)
             : '<span class="badge-open">✓ Completed</span>') +
@@ -941,6 +1163,8 @@
     }
 
     function renderChipsAndSlots() {
+      if (!state.board) return;
+      const boardMode = isBoardMode();
       const groups = (state.board && state.board.groups) || [];
       const fam = state.board && state.board.family;
       const chipsEl = document.getElementById('filterChips');
@@ -950,29 +1174,39 @@
         return groups.filter(pred).reduce(function (a, g) { return a + g.openSpots; }, 0);
       };
 
-      const routeTeamSlug = state.route.team ? slugify(state.route.team) : '';
-      const myTeamSlugs = fam && fam.teamSlugs && fam.teamSlugs.length ? fam.teamSlugs : (routeTeamSlug ? [routeTeamSlug] : []);
+      const routeTeamSlug = (!boardMode && state.route.team) ? slugify(state.route.team) : '';
+      const myTeamSlugs = (!boardMode && fam && fam.teamSlugs && fam.teamSlugs.length) ? fam.teamSlugs : (routeTeamSlug ? [routeTeamSlug] : []);
 
-      if (myTeamSlugs.length) {
-        const label = routeTeamSlug
-          ? (findTeamNameBySlug(routeTeamSlug) + ' Shifts')
-          : ('⭐ My Team (' + fam.teams.join(', ') + ')');
-        const c = countFor(function (g) { return g.teamSlugs.some(function (s) { return myTeamSlugs.indexOf(s) !== -1; }); });
-        chips.push({ id: 'TEAM:' + myTeamSlugs[0], label: label + ' (' + c + ' open)', teal: true });
+      if (boardMode) {
+        chips.push({ id: 'ALL', label: 'All Board Stations (' + countFor(function () { return true; }) + ' open)', purple: true });
+        const uniqueDates = [];
+        groups.forEach(function (g) { if (g.date && uniqueDates.indexOf(g.date) === -1) uniqueDates.push(g.date); });
+        uniqueDates.forEach(function (d) {
+          const c = countFor(function (g) { return g.date === d; });
+          chips.push({ id: 'DATE:' + d, label: formatPrettyDate(d, false) + ' (' + c + ' open)', purple: true });
+        });
+      } else {
+        if (myTeamSlugs.length) {
+          const label = routeTeamSlug
+            ? (findTeamNameBySlug(routeTeamSlug) + ' Shifts')
+            : ('⭐ My Team (' + fam.teams.join(', ') + ')');
+          const c = countFor(function (g) { return g.teamSlugs.some(function (s) { return myTeamSlugs.indexOf(s) !== -1; }); });
+          chips.push({ id: 'TEAM:' + myTeamSlugs[0], label: label + ' (' + c + ' open)', teal: true });
+        }
+
+        chips.push({ id: 'ALL', label: 'All Shifts (' + countFor(function () { return true; }) + ' open)', teal: false });
+
+        (state.board.eventTypes || []).forEach(function (tp) {
+          const c = countFor(function (g) { return g.eventType.toLowerCase() === tp.toLowerCase(); });
+          chips.push({ id: 'TYPE:' + tp.toLowerCase(), label: tp + ' (' + c + ' open)', teal: false });
+        });
       }
-
-      chips.push({ id: 'ALL', label: 'All Shifts (' + countFor(function () { return true; }) + ' open)', teal: false });
-
-      (state.board.eventTypes || []).forEach(function (tp) {
-        const c = countFor(function (g) { return g.eventType.toLowerCase() === tp.toLowerCase(); });
-        chips.push({ id: 'TYPE:' + tp.toLowerCase(), label: tp + ' (' + c + ' open)', teal: false });
-      });
 
       chipsEl.innerHTML = '';
       chips.forEach(function (ch) {
         const b = document.createElement('button');
         const isAct = state.activeFilter === ch.id;
-        b.className = 'chip' + (isAct ? (ch.teal ? ' active-teal' : ' active') : '');
+        b.className = 'chip' + (isAct ? (ch.purple ? ' active-purple' : (ch.teal ? ' active-teal' : ' active')) : '');
         b.textContent = ch.label;
         b.onclick = function () { state.activeFilter = ch.id; renderChipsAndSlots(); };
         chipsEl.appendChild(b);
@@ -980,6 +1214,9 @@
 
       // Filter groups
       const filtered = groups.filter(function (g) {
+        if (state.activeFilter.indexOf('DATE:') === 0) {
+          return g.date === state.activeFilter.slice(5);
+        }
         if (state.activeFilter.indexOf('TEAM:') === 0) {
           const slug = state.activeFilter.slice(5);
           return g.teamSlugs.indexOf(slug) !== -1;
@@ -991,17 +1228,23 @@
         if (state.activeFilter.indexOf('EVENT:') === 0) {
           return g.eventId === state.activeFilter.slice(6);
         }
-        // In ALL view, hide completely full non-team shifts unless claimed by this user (keeps board clean while showing filled roles on Team view!)
+        // On the Internal Board page, always show all stations (including Covered ones) so the Board sees full day coverage!
+        if (boardMode) return true;
+        // In Parent ALL view, hide completely full non-team shifts unless claimed by this user.
         return g.openSpots > 0 || Boolean(g.myClaims && g.myClaims.length);
       });
 
       const openTotal = filtered.reduce(function (a, g) { return a + g.openSpots; }, 0);
       document.getElementById('openCountLabel').textContent = openTotal + ' open spot' + (openTotal === 1 ? '' : 's');
 
-      // Rolling 14-day sign-up window footer notice
+      // Rolling 14-day sign-up window / Internal Board footer notice
       const fwBox = document.getElementById('futureWindowBox');
       const fw = state.board && state.board.futureWindow;
-      if (fw && fw.lockedOpenSpots > 0) {
+      if (boardMode) {
+        fwBox.style.display = 'block';
+        fwBox.innerHTML = '🔒 <strong>Internal EDHLL Board Sign-Up:</strong> These ' +
+          'stations are visible only on this internal Board link (<code>?board=1</code>) and never appear on the public parent portal.';
+      } else if (fw && fw.lockedOpenSpots > 0) {
         fwBox.style.display = 'block';
         fwBox.innerHTML = '📅 <strong>Rolling ' + esc(fw.defaultDaysAhead || 14) + '-Day Sign-Up Window:</strong> ' +
           '<strong>' + esc(fw.lockedOpenSpots) + '</strong> additional shift spot' + (fw.lockedOpenSpots === 1 ? '' : 's') +
@@ -1019,20 +1262,22 @@
       const container = document.getElementById('slotsContainer');
       if (!filtered.length) {
         container.innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);font-size:13.5px">' +
-          'No shifts match this filter right now. Click <b>All Shifts</b> above to browse other open opportunities.</div>';
+          'No shifts match this filter right now.</div>';
         return;
       }
 
-      // Bucket by Date + Title
+      // Bucket by Date + Time/Title
       const byDate = {};
       const dateOrder = [];
       filtered.forEach(function (g) {
-        const hdr = g.date + ' — ' + g.title + (g.location ? ' (' + g.location + ')' : '');
+        const prettyD = formatPrettyDate(g.date, true);
+        const hdr = prettyD + ' — ' + g.title + (g.location ? ' (' + g.location + ')' : '');
         if (!byDate[hdr]) { byDate[hdr] = []; dateOrder.push(hdr); }
         byDate[hdr].push(g);
       });
 
       const isTeal = state.activeFilter.indexOf('TEAM:') === 0;
+      const claimLabel = boardMode ? 'Claim Station' : 'Claim Shift';
       container.innerHTML = dateOrder.map(function (hdr) {
         const cards = byDate[hdr].map(function (g) {
           const myClaims = g.myClaims || [];
@@ -1047,7 +1292,7 @@
             const txt = g.totalSpots > 1 ? (g.openSpots + ' of ' + g.totalSpots + ' Open') : '1 Open';
             badgeHtml = '<span class="badge-open' + (low ? ' badge-low' : '') + '">' + txt + '</span>';
           } else {
-            badgeHtml = '<span class="badge-full">Filled</span>';
+            badgeHtml = '<span class="badge-full">' + (boardMode ? 'Covered' : 'Filled') + '</span>';
           }
 
           let actionHtml = '';
@@ -1060,21 +1305,28 @@
                 esc(g.eventId) + '\',\'' + esc(g.role).replace(/'/g, "\\'") + '\',\'' + esc(g.title).replace(/'/g, "\\'") + '\', this)">+2nd Spot</button>' : '') +
               '</span>';
           } else if (isOpen) {
-            actionHtml = '<button class="btn' + (isTeal ? ' teal' : '') + '" onclick="onTapClaim(\'' +
-              esc(g.eventId) + '\',\'' + esc(g.role).replace(/'/g, "\\'") + '\',\'' + esc(g.title).replace(/'/g, "\\'") + '\', this)">Claim Shift</button>';
+            const btnTone = boardMode ? ' purple' : (isTeal ? ' teal' : '');
+            actionHtml = '<button class="btn' + btnTone + '" onclick="onTapClaim(\'' +
+              esc(g.eventId) + '\',\'' + esc(g.role).replace(/'/g, "\\'") + '\',\'' + esc(g.title).replace(/'/g, "\\'") + '\', this)">' + claimLabel + '</button>';
           } else {
-            actionHtml = '<button class="btn" disabled style="background:#cbd5e1;color:#64748b">Taken</button>';
+            actionHtml = '<button class="btn" disabled style="background:#cbd5e1;color:#64748b">' + (boardMode ? 'Covered' : 'Taken') + '</button>';
           }
 
-          const filledLine = g.filledLabels && g.filledLabels.length
-            ? '<div class="slot-sub">Filled by: ' + esc(g.filledLabels.join(', ')) + '</div>'
+          const descHtml = g.description
+            ? '<div class="slot-desc">' + esc(g.description) + '</div>'
             : '';
+          const filledLine = g.filledLabels && g.filledLabels.length
+            ? '<div class="slot-sub">' + (boardMode ? 'Covered by: ' : 'Filled by: ') + esc(g.filledLabels.join(', ')) + '</div>'
+            : '';
+          const hrsLabel = boardMode
+            ? (g.hours + ' hr' + (g.hours === 1 ? '' : 's'))
+            : ('<strong>+' + g.hours + ' hrs credit</strong>' + (g.eventType ? ' • ' + esc(g.eventType) : ''));
 
           return '<div class="' + cls + '">' +
             '<div class="slot-main">' +
             '<h4>' + esc(g.role) + '</h4>' +
-            '<div class="slot-meta">' + esc(g.startTime + ' – ' + g.endTime) + ' • <strong>+' + g.hours + ' hrs credit</strong>' +
-            (g.eventType ? ' • ' + esc(g.eventType) : '') + '</div>' +
+            descHtml +
+            '<div class="slot-meta">' + esc(g.startTime + ' – ' + g.endTime) + ' • ' + hrsLabel + '</div>' +
             filledLine +
             '</div>' +
             '<div class="slot-right">' + badgeHtml + actionHtml + '</div>' +
@@ -1144,7 +1396,7 @@
           btn.textContent = 'Continue →';
           showToast('Error: ' + err.message, 'err');
         })
-        .portalCheckInStep1(email, last4);
+        .portalCheckInStep1(email, last4, audienceOpts());
     }
 
     function submitStep2(confirmLink) {
@@ -1182,7 +1434,7 @@
           btn.disabled = false;
           showToast('Error: ' + err.message, 'err');
         })
-        .portalLookupStep2(last, dob, email, Boolean(confirmLink));
+        .portalLookupStep2(last, dob, email, Boolean(confirmLink), audienceOpts());
     }
 
     function activateStep3Guest() {
@@ -1217,7 +1469,7 @@
             return;
           }
           state.token = res.token;
-          state.board = res.board;
+          state.board = normalizeBoardForAudience(res.board);
           if (res.token && res.token.vid !== 'GUEST') state.guest = null;
           try { localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(res.token)); } catch (e) {}
           renderAll();
@@ -1228,12 +1480,64 @@
           btn.textContent = 'Save & Claim Open Shifts →';
           showToast('Error: ' + err.message, 'err');
         })
-        .portalRegisterGuest(guestObj);
+        .portalRegisterGuest(guestObj, audienceOpts());
+    }
+
+    function submitBoardSignin() {
+      const workerName = document.getElementById('bName').value.trim();
+      const workerEmail = document.getElementById('bEmail').value.trim();
+      const workerPhone = document.getElementById('bPhone').value.trim();
+      if (!workerName || !workerEmail) {
+        showToast('Please enter your full name and email address.', 'warn');
+        return;
+      }
+      const profile = { workerName: workerName, workerEmail: workerEmail, workerPhone: workerPhone };
+      state.boardProfile = profile;
+      state.editingBoardProfile = false;
+      try { localStorage.setItem(BOARD_PROFILE_STORAGE_KEY, JSON.stringify(profile)); } catch (e) {}
+
+      const guestObj = {
+        workerName: workerName,
+        workerEmail: workerEmail,
+        workerPhone: workerPhone,
+        claimNote: 'EDHLL Board Member',
+      };
+
+      const btn = document.getElementById('btnBoardSignin');
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Continue →';
+          if (!res || !res.ok) {
+            showToast((res && res.message) || 'Please check your name and email address.', 'warn');
+            return;
+          }
+          state.token = res.token;
+          state.board = normalizeBoardForAudience(res.board);
+          state.guest = (res.token && res.token.vid === 'GUEST') ? (res.token.guest || guestObj) : null;
+          try { localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(res.token)); } catch (e) {}
+          const pending = state.pendingClaim;
+          state.pendingClaim = null;
+          renderAll();
+          if (pending) {
+            executeClaim(pending.eventId, pending.role, null);
+          } else {
+            showToast('Welcome, <strong>' + esc(workerName) + '</strong>! Tap <b>Claim Station</b> on any Saturday or Sunday station below.', 'ok');
+          }
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Continue →';
+          showToast('Error: ' + err.message, 'err');
+        })
+        .portalRegisterGuest(guestObj, audienceOpts());
     }
 
     function completeSignIn(token, board) {
       state.token = token;
-      state.board = board;
+      state.board = normalizeBoardForAudience(board);
       state.guest = (token && token.vid === 'GUEST') ? (token.guest || null) : null;
       try { localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(token)); } catch (e) {}
       const pending = state.pendingClaim;
@@ -1254,19 +1558,40 @@
       if (!isSignedIn()) {
         state.pendingClaim = { eventId: eventId, role: role, title: title };
         renderCheckinVisibility();
-        document.getElementById('checkinCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        document.getElementById('s1Email').focus();
+        if (isBoardMode()) {
+          document.getElementById('boardCheckinCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          document.getElementById('bName').focus();
+        } else {
+          document.getElementById('checkinCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          document.getElementById('s1Email').focus();
+        }
         return;
       }
       executeClaim(eventId, role, btnEl);
     }
 
     function executeClaim(eventId, role, btnEl) {
+      const boardMode = isBoardMode();
+      const idleLabel = boardMode ? 'Claim Station' : 'Claim Shift';
       if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Saving commitment...'; }
-      else { showToast('Saving your shift commitment...', 'warn'); }
+      else { showToast('Saving your commitment...', 'warn'); }
+
+      const claimPayload = {
+        eventId: eventId,
+        role: role,
+        token: state.token,
+        guest: state.guest,
+        audience: boardMode ? 'board' : 'parent',
+      };
+      if (boardMode && state.boardProfile) {
+        if (state.boardProfile.workerName) claimPayload.workerName = state.boardProfile.workerName;
+        if (state.boardProfile.workerPhone) claimPayload.workerPhone = state.boardProfile.workerPhone;
+        claimPayload.claimNote = 'EDHLL Board Member';
+      }
+
       google.script.run
         .withSuccessHandler(function (res) {
-          if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Claim Shift'; }
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = idleLabel; }
           if (!res || !res.ok) {
             if (res && res.code === 'AUTH_REQUIRED') {
               clearSavedToken(true);
@@ -1282,9 +1607,11 @@
             try { localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(res.token)); } catch (e) {}
           }
           state.justClaimedSlotId = res.slotId || '';
-          state.board = res.board;
+          state.board = normalizeBoardForAudience(res.board);
           renderAll();
-          if (res.unlinked) {
+          if (boardMode) {
+            showToast('✅ Confirmed for <strong>' + esc(role) + '</strong>! Listed under <b>Your Committed Shifts</b> below and emailed to you.', 'ok');
+          } else if (res.unlinked) {
             showToast('✅ Committed to <strong>' + esc(role) + '</strong>! Listed under <b>Your Committed Shifts</b> below (you have 2 hours if you need to change slots).', 'ok');
           } else {
             showToast('✅ Committed to <strong>' + esc(role) + '</strong>! Your family hours updated automatically (2-hour change window active).', 'ok');
@@ -1295,15 +1622,10 @@
           }
         })
         .withFailureHandler(function (err) {
-          if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Claim Shift'; }
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = idleLabel; }
           showToast('Error claiming shift: ' + err.message, 'err');
         })
-        .portalClaimSlot({
-          eventId: eventId,
-          role: role,
-          token: state.token,
-          guest: state.guest,
-        });
+        .portalClaimSlot(claimPayload);
     }
 
     function promptCancelShift(slotId) {
@@ -1334,7 +1656,7 @@
             return;
           }
           state.justClaimedSlotId = '';
-          state.board = res.board;
+          state.board = normalizeBoardForAudience(res.board);
           renderAll();
           showToast('Shift released within the 2-hour change window — the spot is now back open on the board.', 'warn');
         })
@@ -1348,6 +1670,7 @@
           slotId: slotId,
           token: state.token,
           guestEmail: state.guest ? state.guest.workerEmail : '',
+          audience: isBoardMode() ? 'board' : 'parent',
         });
     }
 
